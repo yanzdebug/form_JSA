@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulir Job Safety Analysis (JSA) — Real-Time Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* JSA Document Sheet Styling (Matches uploaded template faithfully) */
+    .jsa-sheet {
+      font-family: 'Calibri', 'Carlito', 'Inter', Arial, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      width: 100%;
+      max-width: 1122px; /* ~297mm at 96dpi */
+      min-height: 793px; /* ~210mm at 96dpi */
+      box-sizing: border-box;
+      padding: 28px 34px 24px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .jsa-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10.5px;
+      line-height: 1.32;
+    }
+
+    .jsa-table th,
+    .jsa-table td {
+      border: 1px solid #000000;
+      padding: 4px 5px;
+      vertical-align: top;
+      overflow-wrap: break-word;
+    }
+
+    .jsa-gray {
+      background-color: #D9D9D9 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .jsa-bullet-list {
+      margin: 0;
+      padding-left: 14px;
+      list-style-type: disc;
+    }
+
+    .jsa-bullet-list li {
+      margin-bottom: 2px;
+    }
+
+    .jsa-bullet-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Custom Scrollbar - jelas untuk 2 panel scroll terpisah */
+    .custom-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Print Media Rules */
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #preview-wrapper {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+      }
+      #preview-zoom-container {
+        transform: none !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+      .jsa-sheet {
+        max-width: 100% !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .jsa-table tr {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">JSA Form Builder</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">Job Safety Analysis • Live Preview & Export</p>
+        </div>
+      </div>
+
+      <!-- Mobile View Switcher -->
+      <div class="flex lg:hidden items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <button id="tab-btn-form" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-sky-700 shadow-sm transition">
+          Input
+        </button>
+        <button id="tab-btn-preview" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+          Preview
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btn-open-projects" type="button" title="Daftar File JSA Tersimpan" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span class="hidden sm:inline">Proyek</span>
+          <span id="project-count" class="px-1.5 py-0.5 text-[10px] font-bold bg-sky-600 text-white rounded-full">1</span>
+        </button>
+        <button id="btn-new-project" type="button" title="Buat File JSA Baru" class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">
+          <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Baru</span>
+        </button>
+        <button id="btn-save-project" type="button" title="Simpan Proyek Saat Ini" class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Simpan</span>
+        </button>
+        <button id="btn-load-sample" type="button" title="Muat Contoh Template" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>Contoh</span>
+        </button>
+        <button id="btn-reset" type="button" title="Kosongkan Formulir" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset</span>
+        </button>
+        <div class="hidden sm:block h-5 w-px bg-slate-200 mx-0.5"></div>
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg shadow-sm transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span class="hidden lg:inline">Print</span>
+        </button>
+        <button id="btn-pdf" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+          <span>PDF</span>
+        </button>
+        <button id="btn-docx" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>DOCX</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden">
+
+    <!-- LEFT PANEL: Interactive Form Editor -->
+    <section id="form-panel" class="no-print lg:col-span-5 xl:col-span-5 bg-white border-r border-slate-200 flex flex-col min-h-0 lg:h-full overflow-hidden">
+      <!-- Editor Section Tabs -->
+      <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1 overflow-x-auto">
+          <button type="button" data-section-tab="info" class="editor-tab px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow-sm whitespace-nowrap transition">
+            1. Info Pekerjaan
+          </button>
+          <button type="button" data-section-tab="steps" class="editor-tab px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+            2. Tahapan &amp; Bahaya
+          </button>
+          <button type="button" data-section-tab="sign" class="editor-tab px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+            3. Pengesahan
+          </button>
+        </div>
+        <span id="save-indicator" class="text-[11px] text-emerald-600 font-medium hidden sm:inline-flex items-center gap-1 shrink-0">
+          <i data-lucide="check-circle-2" class="w-3 h-3"></i> Tersimpan
+        </span>
+      </div>
+
+      <!-- Active Project Bar -->
+      <div class="px-4 py-2 bg-sky-50/80 border-b border-sky-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+          <span class="text-[11px] text-slate-500 shrink-0">File Aktif:</span>
+          <span id="active-project-title" class="text-xs font-bold text-slate-800 truncate">Glass Cleaning Menggunakan Boom Lift</span>
+        </div>
+        <button id="btn-open-projects-bar" type="button" class="text-[11px] font-semibold text-sky-700 hover:text-sky-900 underline shrink-0">
+          Ganti / Revisi
+        </button>
+      </div>
+
+      <!-- Scrollable Form Body -->
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-5">
+
+        <!-- TAB 1: Informasi Dokumen & Pekerjaan -->
+        <div id="tab-content-info" class="space-y-4">
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+            <p class="text-xs text-sky-900 leading-relaxed">
+              Setiap perubahan yang Anda ketik akan langsung tampil secara <strong>real-time</strong> pada pratinjau dokumen A4 Landscape di sebelah kanan.
+            </p>
+          </div>
+
+          <!-- Pengaturan Logo Header -->
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Logo Formulir</h3>
+              <div class="flex items-center gap-2">
+                <button id="btn-reset-logo" type="button" class="text-[11px] font-semibold text-sky-700 hover:underline">Reset Default</button>
+                <button id="btn-remove-logo" type="button" class="text-[11px] font-semibold text-rose-600 hover:underline">Sembunyikan</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="w-28 h-14 bg-white border border-slate-300 rounded-lg flex items-center justify-center p-1.5 overflow-hidden shrink-0">
+                <img id="logo-thumb" src="" alt="Preview Logo" class="max-h-full max-w-full object-contain" />
+                <span id="logo-thumb-empty" class="hidden text-[10px] text-slate-400 text-center">Tanpa Logo</span>
+              </div>
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <label for="inp-logo-file" class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-xs transition w-full sm:w-auto">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                  <span>Ganti / Upload Logo</span>
+                </label>
+                <input id="inp-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+                <p class="text-[10px] text-slate-500">Format PNG, JPG, WebP, atau SVG (disarankan transparan).</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-medium text-slate-700 mb-1">
+                  <label for="inp-logo-height">Tinggi Logo</label>
+                  <span class="font-bold text-sky-700"><span id="lbl-logo-height">44</span> px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="inp-logo-height" type="range" min="18" max="120" step="2" value="44" class="flex-1 accent-sky-600" />
+                  <input id="inp-logo-height-num" type="number" min="18" max="150" step="1" value="44" class="w-14 px-1.5 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-medium text-slate-700 mb-1">
+                  <label for="inp-logo-maxw">Lebar Maks.</label>
+                  <span class="font-bold text-sky-700"><span id="lbl-logo-maxw">100</span>%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="inp-logo-maxw" type="range" min="25" max="100" step="5" value="100" class="flex-1 accent-sky-600" />
+                  <input id="inp-logo-maxw-num" type="number" min="20" max="100" step="5" value="100" class="w-14 px-1.5 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="inp-tanggal-terbit" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Terbit Formulir</label>
+              <input id="inp-tanggal-terbit" type="text" placeholder="01 September 2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+            </div>
+            <div>
+              <label for="inp-nomor-dokumen" class="block text-xs font-semibold text-slate-700 mb-1">Nomor Dokumen</label>
+              <input id="inp-nomor-dokumen" type="text" placeholder="CGK.GSM.PM-05.2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inp-nama-pekerjaan" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pekerjaan</label>
+            <input id="inp-nama-pekerjaan" type="text" placeholder="Contoh: Glass Cleaning Menggunakan Boom Lift" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="inp-lokasi" class="block text-xs font-semibold text-slate-700 mb-1">Lokasi</label>
+              <input id="inp-lokasi" type="text" placeholder="TERMINAL 3" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+            </div>
+            <div>
+              <label for="inp-kontraktor" class="block text-xs font-semibold text-slate-700 mb-1">Unit ST / Kontraktor</label>
+              <input id="inp-kontraktor" type="text" placeholder="PT IAS SUPPORT INDONESIA" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inp-periode" class="block text-xs font-semibold text-slate-700 mb-1">Periode Pelaksanaan Pekerjaan</label>
+            <input id="inp-periode" type="text" placeholder="November 2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+          </div>
+
+          <div class="pt-2 border-t border-slate-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Contact Person Penanggung Jawab Pekerjaan</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="inp-cp-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama</label>
+                <input id="inp-cp-nama" type="text" placeholder="Nama Penanggung Jawab" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+              </div>
+              <div>
+                <label for="inp-cp-telp" class="block text-xs font-semibold text-slate-700 mb-1">No. Telepon</label>
+                <input id="inp-cp-telp" type="text" placeholder="08xx-xxxx-xxxx" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile quick actions -->
+          <div class="flex sm:hidden items-center gap-2 pt-3 border-t border-slate-200">
+            <button id="btn-load-sample-mobile" type="button" class="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg">Muat Contoh</button>
+            <button id="btn-reset-mobile" type="button" class="flex-1 py-2 text-xs font-semibold text-rose-600 bg-rose-50 rounded-lg">Reset</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: Tahapan Pekerjaan & Analisis Bahaya -->
+        <div id="tab-content-steps" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Daftar Tahapan Pekerjaan</h2>
+              <p class="text-xs text-slate-500">Pisahkan setiap poin dengan baris baru (Enter) untuk format bullet otomatis.</p>
+            </div>
+            <button id="btn-add-phase" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Tahap Utama</span>
+            </button>
+          </div>
+
+          <div id="phases-container" class="space-y-4">
+            <!-- Dynamic Phases Rendered Here -->
+          </div>
+        </div>
+
+        <!-- TAB 3: Pengesahan & Tanda Tangan -->
+        <div id="tab-content-sign" class="hidden space-y-4">
+          <div>
+            <label for="inp-tanggal-pengesahan" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengesahan (Isi Cepat ke Semua Kolom)</label>
+            <input id="inp-tanggal-pengesahan" type="text" placeholder="15 Oktober 2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+          </div>
+
+          <!-- Pengaturan Fleksibel Ukuran Kolom TTD -->
+          <div class="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-sky-900">Ukuran Fleksibel Kolom TTD</h3>
+              <button id="btn-reset-sig-layout" type="button" class="text-[11px] font-semibold text-sky-700 hover:text-sky-900 underline">Reset Default</button>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-medium text-slate-700 mb-1">
+                <label for="inp-sig-height">Tinggi Kotak Tanda Tangan</label>
+                <span class="font-bold text-sky-700"><span id="lbl-sig-height">95</span> px</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="inp-sig-height" type="range" min="45" max="240" step="5" value="95" class="flex-1 accent-sky-600" />
+                <input id="inp-sig-height-num" type="number" min="45" max="300" step="5" value="95" class="w-16 px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-medium text-slate-700">
+                <span>Lebar 4 Kolom Pengesahan (%)</span>
+                <span id="lbl-sig-width-total" class="text-[10px] font-bold text-emerald-700">Total: 100%</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label for="inp-sig-w0" class="block text-[10px] text-slate-500 mb-0.5 truncate">Kolom 1 (%)</label>
+                  <input id="inp-sig-w0" type="number" min="10" max="60" step="1" value="25" class="sig-width-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+                <div>
+                  <label for="inp-sig-w1" class="block text-[10px] text-slate-500 mb-0.5 truncate">Kolom 2 (%)</label>
+                  <input id="inp-sig-w1" type="number" min="10" max="60" step="1" value="25" class="sig-width-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+                <div>
+                  <label for="inp-sig-w2" class="block text-[10px] text-slate-500 mb-0.5 truncate">Kolom 3 (%)</label>
+                  <input id="inp-sig-w2" type="number" min="10" max="60" step="1" value="25" class="sig-width-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+                <div>
+                  <label for="inp-sig-w3" class="block text-[10px] text-slate-500 mb-0.5 truncate">Kolom 4 (%)</label>
+                  <input id="inp-sig-w3" type="number" min="10" max="60" step="1" value="25" class="sig-width-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 pt-0.5">
+                <span>Proporsi otomatis dinormalisasi ke 100% di dokumen.</span>
+                <button id="btn-equal-sig-widths" type="button" class="font-semibold text-sky-700 hover:underline shrink-0">Samakan Rata (25%)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-slate-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">4 Kolom Penandatangan</h3>
+            <div id="signatures-container" class="space-y-3">
+              <!-- Dynamic 4 signature inputs -->
+            </div>
+          </div>
+
+          <!-- Pengaturan Fleksibel Lebar 7 Kolom Tabel Utama -->
+          <details class="border border-slate-200 rounded-xl bg-slate-50/70 overflow-hidden">
+            <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between hover:bg-slate-100 transition">
+              <span>Atur Lebar Kolom Tabel Utama (7 Kolom)</span>
+              <span class="text-[10px] font-medium text-sky-700">Opsional</span>
+            </summary>
+            <div class="p-3 pt-2 space-y-2.5 border-t border-slate-200 bg-white">
+              <div id="main-cols-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+              <div class="flex items-center justify-between pt-1">
+                <span id="lbl-main-width-total" class="text-[10px] font-semibold text-slate-500">Total: 100%</span>
+                <button id="btn-reset-main-cols" type="button" class="text-[11px] font-semibold text-sky-700 hover:underline">Reset Lebar Tabel</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="pt-2 border-t border-slate-200">
+            <label for="inp-footer-title" class="block text-xs font-semibold text-slate-700 mb-1">Teks Footer Kiri</label>
+            <input id="inp-footer-title" type="text" placeholder="Formulir Job Safety Analysis (JSA)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition" />
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Real-Time A4 Landscape Document Preview -->
+    <section id="preview-wrapper" class="hidden lg:flex lg:col-span-7 xl:col-span-7 bg-slate-200/80 flex-col min-h-0 lg:h-full overflow-hidden">
+      <!-- Preview Toolbar -->
+      <div class="no-print px-4 py-2.5 bg-slate-200/90 border-b border-slate-300 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Live Preview (A4 Landscape)
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs text-slate-600 font-medium hidden sm:inline">Zoom:</span>
+          <button type="button" data-zoom="0.65" class="zoom-btn px-2 py-1 text-xs font-medium rounded bg-white/80 hover:bg-white text-slate-700 border border-slate-300 transition">65%</button>
+          <button type="button" data-zoom="0.8" class="zoom-btn px-2 py-1 text-xs font-medium rounded bg-white/80 hover:bg-white text-slate-700 border border-slate-300 transition">80%</button>
+          <button type="button" data-zoom="1" class="zoom-btn px-2 py-1 text-xs font-medium rounded bg-sky-600 text-white border border-sky-600 transition">100%</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Paper Area -->
+      <div class="flex-1 min-h-0 overflow-auto custom-scroll p-4 sm:p-6 flex justify-center items-start">
+        <div id="preview-zoom-container" class="origin-top transition-transform duration-150 shadow-xl bg-white">
+          <div id="jsa-document" class="jsa-sheet">
+            <!-- Live Rendered JSA Table & Footer -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Confirm Modal (No native alert/confirm) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Kosongkan Formulir?</h3>
+          <p class="text-xs text-slate-600 mt-1">Semua input pekerjaan dan tahapan analisis bahaya saat ini akan dihapus dan diganti dengan form kosong.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" type="button" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Batal</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects Library Modal -->
+  <div id="projects-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+            <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Daftar Proyek JSA Tersimpan</h3>
+            <p class="text-[11px] text-slate-500">Buka kembali untuk revisi, duplikat, atau ekspor arsip file (.json)</p>
+          </div>
+        </div>
+        <button id="projects-modal-close" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="projects-search" type="text" placeholder="Cari nama pekerjaan, nomor dokumen, atau lokasi..."
+            class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none" />
+        </div>
+        <button id="btn-new-from-modal" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shrink-0">
+          <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+          <span>Buat JSA Baru</span>
+        </button>
+      </div>
+
+      <div id="projects-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5 bg-slate-50/50">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <label for="inp-import-json" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Buka File .json</span>
+          </label>
+          <input id="inp-import-json" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btn-export-all-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Backup Semua (.json)</span>
+          </button>
+        </div>
+        <button id="projects-modal-done" type="button" class="px-4 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New JSA Project Modal -->
+  <div id="new-jsa-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="file-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Buat File JSA Baru</h3>
+            <p class="text-xs text-slate-600 mt-0.5">Proyek JSA yang sedang dibuka otomatis tersimpan di daftar proyek.</p>
+          </div>
+        </div>
+        <button id="new-jsa-close" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div>
+        <label for="inp-new-project-name" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pekerjaan Baru</label>
+        <input id="inp-new-project-name" type="text" placeholder="Contoh: Pembersihan Fasad Terminal 2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-create-empty-jsa" type="button" class="flex flex-col items-start p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition">
+          <span class="text-xs font-bold text-slate-800">Mulai Kosong</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">Form bersih siap isi dari awal</span>
+        </button>
+        <button id="btn-create-template-jsa" type="button" class="flex flex-col items-start p-3 rounded-xl border border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-50 text-left transition">
+          <span class="text-xs font-bold text-sky-800">Dari Template Contoh</span>
+          <span class="text-[11px] text-sky-600 mt-0.5">Struktur 3 tahap siap edit</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg">
+    <i data-lucide="info" class="w-4 h-4 text-sky-400 shrink-0"></i>
+    <span id="toast-msg">Notifikasi</span>
+  </div>
+
+  <script>
+    // Logo asset (inlined as base64 data URI during build)
+    const LOGO_SRC = "data:image/png;base64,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";
+
+    const DEFAULT_APD_CHIPS = [
+      "Safety Helmet",
+      "Safety Shoes",
+      "Body Harness",
+      "Rompi Reflektor",
+      "Wearpack",
+      "Sarung Tangan",
+      "Rubber Hand Gloves",
+      "Kacamata Safety"
+    ];
+
+    const DEFAULT_EQUIPMENT_CHIPS = [
+      "Window washer",
+      "Window squeegee",
+      "Bucket",
+      "Cloth biru",
+      "Chemical glass cleaner",
+      "Bottle sprayer",
+      "Teleskopik",
+      "Warning sign/safety cone"
+    ];
+
+    const APD_CHIPS_KEY = "jsa_apd_chips_v1";
+    const EQUIP_CHIPS_KEY = "jsa_equip_chips_v1";
+
+    function loadChips(key, defaults) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [...defaults];
+    }
+
+    function saveChips(key, list) {
+      try {
+        localStorage.setItem(key, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    let apdChips = loadChips(APD_CHIPS_KEY, DEFAULT_APD_CHIPS);
+    let equipmentChips = loadChips(EQUIP_CHIPS_KEY, DEFAULT_EQUIPMENT_CHIPS);
+
+    const SAMPLE_DATA = {
+      tanggalTerbit: "01 September 2026",
+      nomorDokumen: "CGK.GSM.PM-05.2026",
+      namaPekerjaan: "Glass Cleaning Menggunakan Boom Lift",
+      lokasi: "TERMINAL 3",
+      kontraktor: "PT IAS SUPPORT INDONESIA",
+      periode: "November 2026",
+      cpNama: "",
+      cpTelp: "",
+      tanggalPengesahan: "15 Oktober 2026",
+      footerTitle: "Formulir Job Safety Analysis (JSA)",
+      sigLayout: {
+        height: 95,
+        widths: [25, 25, 25, 25]
+      },
+      tableColWidths: [5.5, 14.5, 13, 18, 15, 20, 14],
+      signatures: [
+        { label: "Diajukan", role: "IAS Support", name: "", date: "15 Oktober 2026" },
+        { label: "Diperiksa", role: "QHSE Terminal 1", name: "", date: "15 Oktober 2026" },
+        { label: "Disetujui", role: "Department Head Of Terminal Service Support – Terminal 1", name: "", date: "15 Oktober 2026" },
+        { label: "Disetujui", role: "Safety Management System & OHS Division Head", name: "", date: "15 Oktober 2026" }
+      ],
+      phases: [
+        {
+          id: "p1",
+          no: "1.",
+          title: "Tahap Persiapan Pekerjaan",
+          steps: [
+            {
+              id: "s1_1",
+              no: "1.1",
+              tahapan: "Persiapan Peralatan",
+              peralatan: "Window washer\nWindow squegee\nBucket\nRug ball\nCloth biru\nChemical glass cleaner\nBottle sprayer\nTeleskopik",
+              bahaya: "Tertimpa peralatan kerja & perlengkapan cleaning.\nTerjepit saat memindahkan peralatan.\nTersandung material / peralatan di area persiapan",
+              dampak: "Memar, luka lecet, atau patah tulang jari kaki/tangan.\nKerusakan alat kerja sebelum digunakan",
+              pengendalian: "Gunakan APD wajib (Safety Shoes, Safety Helmet, sarung tangan).\nSusun peralatan secara rapi dan tidak menghalangi jalur jalan.\nTerapkan teknik manual handling yang benar (posisi ergonomis).",
+              apd: ""
+            },
+            {
+              id: "s1_2",
+              no: "1.2",
+              tahapan: "Pengecekan Mesin Boom Lift oleh teknisi",
+              peralatan: "",
+              bahaya: "Kegagalan fungsi hidrolik, kelistrikan,\nKebocoran oli hidrolik yang membuat lantai licin.\nTerjepit bagian mekanis boom lift saat pengecekan.",
+              dampak: "Alat gagal beroperasi atau boom macet di ketinggian.\nTerpeleset/jatuh akibat ceceran oli.\nCedera tangan/jari terjepit.\nKeterlambatan jadwal pekerjaan",
+              pengendalian: "Pastikan teknisi/operator melakukan inspeksi menyeluruh (checklist harian) sebelum unit dioperasikan.\nPastikan tombol emergency stop dan kontrol darurat bawah (ground control) berfungsi normal.\nBersihkan segera jika ditemukan ceceran oli/pelumas.",
+              apd: ""
+            },
+            {
+              id: "s1_3",
+              no: "1.3",
+              tahapan: "Melakukan Isolasi Area (Barikade) menggunakan warning sign",
+              peralatan: "Warning sign/safety cone\nrantai plastik",
+              bahaya: "Tertabrak atau terserempet kendaraan operasional/GSE yang melintas.\nPenumpang/pejalan kaki masuk ke dalam zona bahaya di bawah boom",
+              dampak: "Cedera berat hingga fatalitas (kematian) pada pekerja maupun pihak ketiga\nKerusakan unit boom lift atau kendaraan operasional",
+              pengendalian: "Pasang barikade dan warning sign yang jelas dengan radius aman di sekeliling area kerja.\nPekerja wajib menggunakan Rompi Reflektor.\nTempatkan flagman / pengawas lapangan (spotter) untuk memantau pergerakan kendaraan di sekitar area kerja.",
+              apd: "Rompi reflektor\nWearpack\nHelmet"
+            }
+          ]
+        },
+        {
+          id: "p2",
+          no: "2.",
+          title: "Tahap Pelaksanaan Pekerjaan",
+          steps: [
+            {
+              id: "s2_1",
+              no: "2.1",
+              tahapan: "Memasuki Ruang Kerja Boom Lift (Basket)",
+              peralatan: "Window washer\nWindow squegee\nBucket\nRug ball\nCloth biru\nChemical glass cleaner\nBottle sprayer\nTeleskopik",
+              bahaya: "Terpeleset atau tersandung saat naik ke dalam (basket).\nTerjatuh akibat pintu basket tidak terkunci rapat.",
+              dampak: "Cedera tubuh (memar, terkilir), patah tulang, hingga fatality.",
+              pengendalian: "Jaga kebersihan lantai basket (bebas dari air, sabun, atau oli).\nPastikan pintu basket tertutup dan terkunci sempurna.\nLakukan Safety Briefing sebelum memulai pekerjaan.",
+              apd: "Body harness\nWearpack\nRompi reflektor\nSafety shoes\nHelmet\nRubber hand gloves"
+            },
+            {
+              id: "s2_2",
+              no: "2.2",
+              tahapan: "Melakukan Pekerjaan Glass Cleaning",
+              peralatan: "Window washer\nWindow squegee\nBucket\nRug ball\nCloth biru\nChemical glass cleaner\nBottle sprayer\nTeleskopik",
+              bahaya: "Pekerja terjatuh dari ketinggian (basket).\nAlat kerja (squeegee, washer, ember) terjatuh dari ketinggian.\nBoom lift hilang keseimbangan atau membentur struktur kaca/bangunan\nPaparan cairan pembersih kaca ke mata/kulit",
+              dampak: "Cedera berat, cacat permanen, hingga kematian pekerja.\nKaca fasad terminal pecah/rusak (kerugian material besar).\nOrang di bawah tertimpa benda jatuh (cedera kepala/kaki).\nIritasi mata atau kulit",
+              pengendalian: "Operator wajib memiliki SIO (Surat Izin Operator) yang masih berlaku.\nKaitkan double lanyard Body Harness pada titik jangkar (anchor point) di dalam basket.\nDilarang berdiri di atas pagar basket atau melebihi batas beban kerja aman.\nHentikan pekerjaan jika angin kencang atau cuaca buruk (untuk area luar)",
+              apd: "Body harness\nWearpack\nRompi reflektor\nSafety shoes\nHelmet\nRubber hand gloves"
+            }
+          ]
+        },
+        {
+          id: "p3",
+          no: "3.",
+          title: "Tahap Penyelesaian Pekerjaan",
+          steps: [
+            {
+              id: "s3_1",
+              no: "3.1",
+              tahapan: "Selesai Pekerjaan & Demobilisasi",
+              peralatan: "Window washer\nWindow squegee\nBucket\nRug ball\nCloth biru\nChemical glass cleaner\nBottle sprayer\nTeleskopik",
+              bahaya: "Terjatuh saat basket diturunkan atau saat keluar dari basket.\nTersenggol kendaraan saat memindahkan unit boom lift ke area parkir",
+              dampak: "Cedera fisik, patah tulang, hingga kematian.\nKerusakan properti bandara saat manuver parkir",
+              pengendalian: "Dilarang melepas hook Full Body Harness sebelum basket benar-benar menyentuh lantai dasar dan mesin dimatikan.\nKeluar dari basket secara perlahan.\nParkirkan boom lift di area yang telah ditentukan, cabut kunci kontak, dan rapikan kembali barikade serta peralatan.",
+              apd: "Body harness\nWearpack\nRompi reflektor\nSafety shoes\nHelmet\nRubber hand gloves"
+            }
+          ]
+        }
+      ]
+    };
+
+    const EMPTY_DATA = {
+      tanggalTerbit: "",
+      nomorDokumen: "",
+      namaPekerjaan: "",
+      lokasi: "",
+      kontraktor: "",
+      periode: "",
+      cpNama: "",
+      cpTelp: "",
+      tanggalPengesahan: "",
+      footerTitle: "Formulir Job Safety Analysis (JSA)",
+      sigLayout: {
+        height: 95,
+        widths: [25, 25, 25, 25]
+      },
+      tableColWidths: [5.5, 14.5, 13, 18, 15, 20, 14],
+      signatures: [
+        { label: "Diajukan", role: "IAS Support", name: "", date: "" },
+        { label: "Diperiksa", role: "QHSE Terminal 1", name: "", date: "" },
+        { label: "Disetujui", role: "Department Head Of Terminal Service Support – Terminal 1", name: "", date: "" },
+        { label: "Disetujui", role: "Safety Management System & OHS Division Head", name: "", date: "" }
+      ],
+      phases: [
+        {
+          id: "p1",
+          no: "1.",
+          title: "Tahap Persiapan Pekerjaan",
+          steps: [
+            {
+              id: "s1_1",
+              no: "1.1",
+              tahapan: "",
+              peralatan: "",
+              bahaya: "",
+              dampak: "",
+              pengendalian: "",
+              apd: ""
+            }
+          ]
+        }
+      ]
+    };
+
+    const STORAGE_KEY = "jsa_builder_state_v1";
+    const PROJECTS_KEY = "jsa_projects_library_v1";
+    const ACTIVE_ID_KEY = "jsa_active_project_id_v1";
+
+    let projects = [];
+    let activeProjectId = null;
+    let state = deepClone(SAMPLE_DATA);
+    state = initProjectStore();
+    let currentZoom = 1;
+
+    const DEFAULT_SIGNATURES = [
+      { label: "Diajukan", role: "IAS Support", name: "", date: "" },
+      { label: "Diperiksa", role: "QHSE Terminal 1", name: "", date: "" },
+      { label: "Disetujui", role: "Department Head Of Terminal Service Support – Terminal 1", name: "", date: "" },
+      { label: "Disetujui", role: "Safety Management System & OHS Division Head", name: "", date: "" }
+    ];
+    const DEFAULT_SIG_LAYOUT = { height: 95, widths: [25, 25, 25, 25] };
+    const DEFAULT_MAIN_COL_WIDTHS = [5.5, 14.5, 13, 18, 15, 20, 14];
+    const MAIN_COL_LABELS = ["NO", "Tahapan", "Peralatan", "Bahaya", "Dampak", "Pengendalian", "APD"];
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function normalizeWidths(arr, fallback) {
+      const nums = (Array.isArray(arr) && arr.length === fallback.length)
+        ? arr.map((v, i) => {
+            const n = Number(v);
+            return (Number.isFinite(n) && n > 0) ? n : fallback[i];
+          })
+        : [...fallback];
+      const total = nums.reduce((a, b) => a + b, 0) || 100;
+      return nums.map(n => (n / total) * 100);
+    }
+
+    function ensureStateDefaults(targetState) {
+      if (!targetState || typeof targetState !== "object") return deepClone(SAMPLE_DATA);
+      if (!Array.isArray(targetState.phases)) targetState.phases = deepClone(SAMPLE_DATA.phases);
+      if (!Array.isArray(targetState.signatures) || targetState.signatures.length !== 4) {
+        if (Array.isArray(targetState.signatures) && targetState.signatures.length === 3) {
+          targetState.signatures = [
+            { ...DEFAULT_SIGNATURES[0], ...targetState.signatures[0] },
+            { ...DEFAULT_SIGNATURES[1], ...targetState.signatures[1] },
+            { ...DEFAULT_SIGNATURES[2], date: targetState.signatures[2]?.date ?? (targetState.tanggalPengesahan || "") },
+            { ...DEFAULT_SIGNATURES[3], ...targetState.signatures[2] }
+          ];
+        } else {
+          targetState.signatures = deepClone(DEFAULT_SIGNATURES);
+        }
+      } else {
+        targetState.signatures = targetState.signatures.map((sig, i) => ({
+          label: typeof sig?.label === "string" ? sig.label : DEFAULT_SIGNATURES[i].label,
+          role: typeof sig?.role === "string" ? sig.role : DEFAULT_SIGNATURES[i].role,
+          name: typeof sig?.name === "string" ? sig.name : "",
+          date: typeof sig?.date === "string" ? sig.date : (targetState.tanggalPengesahan || "")
+        }));
+      }
+      if (!targetState.sigLayout || typeof targetState.sigLayout !== "object") {
+        targetState.sigLayout = deepClone(DEFAULT_SIG_LAYOUT);
+      }
+      const h = Number(targetState.sigLayout.height);
+      targetState.sigLayout.height = (Number.isFinite(h) && h >= 45 && h <= 300) ? h : DEFAULT_SIG_LAYOUT.height;
+      if (!Array.isArray(targetState.sigLayout.widths) || targetState.sigLayout.widths.length !== 4) {
+        targetState.sigLayout.widths = [...DEFAULT_SIG_LAYOUT.widths];
+      }
+      if (!Array.isArray(targetState.tableColWidths) || targetState.tableColWidths.length !== 7) {
+        targetState.tableColWidths = [...DEFAULT_MAIN_COL_WIDTHS];
+      }
+      if (targetState.logoDataUrl === undefined) targetState.logoDataUrl = null;
+      const lh = Number(targetState.logoHeight);
+      targetState.logoHeight = (Number.isFinite(lh) && lh >= 18 && lh <= 150) ? lh : 44;
+      const lw = Number(targetState.logoMaxWidth);
+      targetState.logoMaxWidth = (Number.isFinite(lw) && lw >= 20 && lw <= 100) ? lw : 100;
+      return targetState;
+    }
+
+    function formatDateTime24(isoStr) {
+      try {
+        const d = new Date(isoStr);
+        const pad = n => String(n).padStart(2, "0");
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function initProjectStore() {
+      try {
+        const rawProj = localStorage.getItem(PROJECTS_KEY);
+        if (rawProj) {
+          const parsed = JSON.parse(rawProj);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            projects = parsed;
+            const savedActiveId = localStorage.getItem(ACTIVE_ID_KEY);
+            const found = projects.find(p => p.id === savedActiveId) || projects[0];
+            activeProjectId = found.id;
+            return ensureStateDefaults(deepClone(found.data));
+          }
+        }
+        // Migrate legacy single-state if present
+        const legacyRaw = localStorage.getItem(STORAGE_KEY);
+        let initialData = deepClone(SAMPLE_DATA);
+        if (legacyRaw) {
+          const parsedLegacy = JSON.parse(legacyRaw);
+          if (parsedLegacy && Array.isArray(parsedLegacy.phases) && Array.isArray(parsedLegacy.signatures)) {
+            initialData = parsedLegacy;
+          }
+        }
+        const firstProj = {
+          id: "jsa_" + Date.now(),
+          updatedAt: new Date().toISOString(),
+          data: initialData
+        };
+        projects = [firstProj];
+        activeProjectId = firstProj.id;
+        persistProjects();
+        return ensureStateDefaults(deepClone(firstProj.data));
+      } catch (e) {
+        const fallback = {
+          id: "jsa_" + Date.now(),
+          updatedAt: new Date().toISOString(),
+          data: deepClone(SAMPLE_DATA)
+        };
+        projects = [fallback];
+        activeProjectId = fallback.id;
+        return deepClone(SAMPLE_DATA);
+      }
+    }
+
+    function persistProjects() {
+      try {
+        localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+        localStorage.setItem(ACTIVE_ID_KEY, activeProjectId || "");
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+      updateProjectHeaderUI();
+    }
+
+    function syncActiveProjectToStore(silentCloud = true) {
+      const idx = projects.findIndex(p => p.id === activeProjectId);
+      const now = new Date().toISOString();
+      if (idx >= 0) {
+        projects[idx].data = deepClone(state);
+        projects[idx].updatedAt = now;
+      } else {
+        const newId = "jsa_" + Date.now();
+        activeProjectId = newId;
+        projects.unshift({
+          id: newId,
+          updatedAt: now,
+          data: deepClone(state)
+        });
+      }
+      persistProjects();
+
+      // Optional Google Apps Script Cloud Sync (if Code.gs implements saveJsaProject)
+      if (!silentCloud && typeof google !== "undefined" && google.script && google.script.run) {
+        try {
+          if (typeof google.script.run.saveJsaProject === "function") {
+            const activeProj = projects.find(p => p.id === activeProjectId);
+            google.script.run.withFailureHandler(() => {}).saveJsaProject(activeProj);
+          }
+        } catch (e) {}
+      }
+    }
+
+    function saveState() {
+      syncActiveProjectToStore(true);
+      const ind = document.getElementById("save-indicator");
+      if (ind) {
+        ind.classList.remove("opacity-50");
+      }
+    }
+
+    function updateProjectHeaderUI() {
+      const countEl = document.getElementById("project-count");
+      const titleEl = document.getElementById("active-project-title");
+      if (countEl) countEl.textContent = String(projects.length);
+      if (titleEl) {
+        titleEl.textContent = (state.namaPekerjaan && state.namaPekerjaan.trim())
+          ? state.namaPekerjaan.trim()
+          : "JSA Tanpa Judul";
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatBulletsHtml(text) {
+      if (!text || !text.trim()) return "";
+      const lines = text
+        .split(/\r?\n/)
+        .map(l => l.trim().replace(/^[-•*]\s*/, ""))
+        .filter(Boolean);
+      if (!lines.length) return "";
+      return `<ul class="jsa-bullet-list">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 3200);
+    }
+
+    // Bind static info inputs
+    const infoBindings = [
+      ["inp-tanggal-terbit", "tanggalTerbit"],
+      ["inp-nomor-dokumen", "nomorDokumen"],
+      ["inp-nama-pekerjaan", "namaPekerjaan"],
+      ["inp-lokasi", "lokasi"],
+      ["inp-kontraktor", "kontraktor"],
+      ["inp-periode", "periode"],
+      ["inp-cp-nama", "cpNama"],
+      ["inp-cp-telp", "cpTelp"],
+      ["inp-tanggal-pengesahan", "tanggalPengesahan"],
+      ["inp-footer-title", "footerTitle"]
+    ];
+
+    function syncStaticInputsFromState() {
+      infoBindings.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = state[key] || "";
+      });
+    }
+
+    infoBindings.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", (e) => {
+          state[key] = e.target.value;
+          if (key === "tanggalPengesahan" && Array.isArray(state.signatures)) {
+            state.signatures.forEach(sig => { sig.date = e.target.value; });
+            document.querySelectorAll('.sig-input[data-sig-field="date"]').forEach(di => {
+              di.value = e.target.value;
+            });
+          }
+          saveState();
+          renderPreview();
+        });
+      }
+    });
+
+    function getActiveLogoSrc() {
+      if (state.logoDataUrl === "") return "";
+      return state.logoDataUrl || LOGO_SRC;
+    }
+
+    function syncLogoControls() {
+      ensureStateDefaults(state);
+      const src = getActiveLogoSrc();
+      const thumb = document.getElementById("logo-thumb");
+      const empty = document.getElementById("logo-thumb-empty");
+      if (thumb && empty) {
+        if (src) {
+          thumb.src = src;
+          thumb.classList.remove("hidden");
+          empty.classList.add("hidden");
+        } else {
+          thumb.removeAttribute("src");
+          thumb.classList.add("hidden");
+          empty.classList.remove("hidden");
+        }
+      }
+      const h = Number(state.logoHeight || 44);
+      const w = Number(state.logoMaxWidth || 100);
+      const hR = document.getElementById("inp-logo-height");
+      const hN = document.getElementById("inp-logo-height-num");
+      const hL = document.getElementById("lbl-logo-height");
+      if (hR) hR.value = Math.min(120, h);
+      if (hN) hN.value = h;
+      if (hL) hL.textContent = String(h);
+      const wR = document.getElementById("inp-logo-maxw");
+      const wN = document.getElementById("inp-logo-maxw-num");
+      const wL = document.getElementById("lbl-logo-maxw");
+      if (wR) wR.value = w;
+      if (wN) wN.value = w;
+      if (wL) wL.textContent = String(w);
+    }
+
+    function bindLogoControlsOnce() {
+      const fileInp = document.getElementById("inp-logo-file");
+      if (fileInp) {
+        fileInp.addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          if (file.size > 1.8 * 1024 * 1024) {
+            showToast("Ukuran logo terlalu besar (maks. 1.8 MB).");
+            e.target.value = "";
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.logoDataUrl = ev.target.result;
+            syncLogoControls();
+            saveState();
+            renderPreview();
+            showToast("Logo berhasil diperbarui");
+          };
+          reader.readAsDataURL(file);
+          e.target.value = "";
+        });
+      }
+
+      const resetBtn = document.getElementById("btn-reset-logo");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          state.logoDataUrl = null;
+          state.logoHeight = 44;
+          state.logoMaxWidth = 100;
+          syncLogoControls();
+          saveState();
+          renderPreview();
+          showToast("Logo dikembalikan ke default");
+        });
+      }
+
+      const removeBtn = document.getElementById("btn-remove-logo");
+      if (removeBtn) {
+        removeBtn.addEventListener("click", () => {
+          state.logoDataUrl = "";
+          syncLogoControls();
+          saveState();
+          renderPreview();
+          showToast("Logo disembunyikan");
+        });
+      }
+
+      const applyLogoHeight = (val) => {
+        const clamped = Math.max(18, Math.min(150, Number(val) || 44));
+        state.logoHeight = clamped;
+        syncLogoControls();
+        saveState();
+        renderPreview();
+      };
+      const hR = document.getElementById("inp-logo-height");
+      const hN = document.getElementById("inp-logo-height-num");
+      if (hR) hR.addEventListener("input", e => applyLogoHeight(e.target.value));
+      if (hN) hN.addEventListener("input", e => applyLogoHeight(e.target.value));
+
+      const applyLogoMaxW = (val) => {
+        const clamped = Math.max(20, Math.min(100, Number(val) || 100));
+        state.logoMaxWidth = clamped;
+        syncLogoControls();
+        saveState();
+        renderPreview();
+      };
+      const wR = document.getElementById("inp-logo-maxw");
+      const wN = document.getElementById("inp-logo-maxw-num");
+      if (wR) wR.addEventListener("input", e => applyLogoMaxW(e.target.value));
+      if (wN) wN.addEventListener("input", e => applyLogoMaxW(e.target.value));
+    }
+
+    // Sync Flexible Layout Controls (Signature Height/Widths & Main Table Col Widths)
+    function syncLayoutControls() {
+      ensureStateDefaults(state);
+      const h = state.sigLayout.height;
+      const hRange = document.getElementById("inp-sig-height");
+      const hNum = document.getElementById("inp-sig-height-num");
+      const hLbl = document.getElementById("lbl-sig-height");
+      if (hRange) hRange.value = h;
+      if (hNum) hNum.value = h;
+      if (hLbl) hLbl.textContent = String(h);
+
+      const ws = state.sigLayout.widths;
+      const wSum = ws.reduce((a, b) => a + Number(b || 0), 0);
+      [0, 1, 2, 3].forEach(i => {
+        const inp = document.getElementById(`inp-sig-w${i}`);
+        if (inp) inp.value = Math.round(Number(ws[i]) || 25);
+      });
+      const totalLbl = document.getElementById("lbl-sig-width-total");
+      if (totalLbl) {
+        totalLbl.textContent = `Total: ${Math.round(wSum)}%`;
+        totalLbl.className = Math.round(wSum) === 100
+          ? "text-[10px] font-bold text-emerald-700"
+          : "text-[10px] font-bold text-amber-600";
+      }
+
+      const mainContainer = document.getElementById("main-cols-container");
+      if (mainContainer) {
+        mainContainer.innerHTML = state.tableColWidths.map((val, i) => `
+          <div>
+            <label class="block text-[10px] font-medium text-slate-600 mb-0.5 truncate">${MAIN_COL_LABELS[i]} (%)</label>
+            <input type="number" min="3" max="50" step="0.5" data-main-col="${i}" value="${Number(val).toFixed(1).replace(/\.0$/, '')}"
+              class="main-col-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md bg-white text-center font-semibold focus:ring-1 focus:ring-sky-500 outline-none" />
+          </div>
+        `).join("");
+        const mSum = state.tableColWidths.reduce((a, b) => a + Number(b || 0), 0);
+        const mLbl = document.getElementById("lbl-main-width-total");
+        if (mLbl) mLbl.textContent = `Total: ${mSum.toFixed(1).replace(/\.0$/, '')}%`;
+
+        mainContainer.querySelectorAll(".main-col-inp").forEach(inp => {
+          inp.addEventListener("input", (e) => {
+            const idx = Number(e.target.dataset.mainCol);
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v >= 3 && v <= 60) {
+              state.tableColWidths[idx] = v;
+              const sum = state.tableColWidths.reduce((a, b) => a + Number(b || 0), 0);
+              const lbl = document.getElementById("lbl-main-width-total");
+              if (lbl) lbl.textContent = `Total: ${sum.toFixed(1).replace(/\.0$/, '')}%`;
+              saveState();
+              renderPreview();
+            }
+          });
+        });
+      }
+    }
+
+    function bindLayoutControlsOnce() {
+      const hRange = document.getElementById("inp-sig-height");
+      const hNum = document.getElementById("inp-sig-height-num");
+      const hLbl = document.getElementById("lbl-sig-height");
+      const applyHeight = (val) => {
+        const clamped = Math.max(45, Math.min(300, Number(val) || 95));
+        state.sigLayout.height = clamped;
+        if (hRange) hRange.value = Math.min(240, clamped);
+        if (hNum) hNum.value = clamped;
+        if (hLbl) hLbl.textContent = String(clamped);
+        saveState();
+        renderPreview();
+      };
+      if (hRange) hRange.addEventListener("input", e => applyHeight(e.target.value));
+      if (hNum) hNum.addEventListener("input", e => applyHeight(e.target.value));
+
+      [0, 1, 2, 3].forEach(i => {
+        const inp = document.getElementById(`inp-sig-w${i}`);
+        if (inp) {
+          inp.addEventListener("input", e => {
+            const v = Number(e.target.value);
+            if (Number.isFinite(v) && v >= 5 && v <= 70) {
+              state.sigLayout.widths[i] = v;
+              const wSum = state.sigLayout.widths.reduce((a, b) => a + Number(b || 0), 0);
+              const totalLbl = document.getElementById("lbl-sig-width-total");
+              if (totalLbl) {
+                totalLbl.textContent = `Total: ${Math.round(wSum)}%`;
+                totalLbl.className = Math.round(wSum) === 100
+                  ? "text-[10px] font-bold text-emerald-700"
+                  : "text-[10px] font-bold text-amber-600";
+              }
+              saveState();
+              renderPreview();
+            }
+          });
+        }
+      });
+
+      const eqBtn = document.getElementById("btn-equal-sig-widths");
+      if (eqBtn) {
+        eqBtn.addEventListener("click", () => {
+          state.sigLayout.widths = [25, 25, 25, 25];
+          syncLayoutControls();
+          saveState();
+          renderPreview();
+        });
+      }
+
+      const resetSigBtn = document.getElementById("btn-reset-sig-layout");
+      if (resetSigBtn) {
+        resetSigBtn.addEventListener("click", () => {
+          state.sigLayout = deepClone(DEFAULT_SIG_LAYOUT);
+          syncLayoutControls();
+          saveState();
+          renderPreview();
+          showToast("Ukuran kolom TTD dikembalikan ke default");
+        });
+      }
+
+      const resetMainBtn = document.getElementById("btn-reset-main-cols");
+      if (resetMainBtn) {
+        resetMainBtn.addEventListener("click", () => {
+          state.tableColWidths = [...DEFAULT_MAIN_COL_WIDTHS];
+          syncLayoutControls();
+          saveState();
+          renderPreview();
+          showToast("Lebar kolom tabel utama dikembalikan ke default");
+        });
+      }
+    }
+
+    // Render Signatures Editor (4 Columns; Col 3 & 4 share merged 'Disetujui' header)
+    function renderSignaturesEditor() {
+      ensureStateDefaults(state);
+      syncLayoutControls();
+      const container = document.getElementById("signatures-container");
+      if (!container) return;
+      container.innerHTML = state.signatures.map((sig, idx) => `
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Kolom #${idx + 1} — ${escapeHtml(sig.label || "Pengesahan")}</span>
+            <span class="text-[10px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200">Lebar ${Math.round(normalizeWidths(state.sigLayout.widths, DEFAULT_SIG_LAYOUT.widths)[idx])}%</span>
+          </div>
+          ${idx < 3 ? `
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">${idx === 2 ? "Status Gabungan (Kolom #3 &amp; #4)" : "Status (Diajukan / Diperiksa)"}</label>
+            <input type="text" data-sig-idx="${idx}" data-sig-field="label" value="${escapeHtml(sig.label)}"
+              class="sig-input w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none bg-white" />
+          </div>` : `<div class="text-[10px] text-slate-500 italic">Header status digabung dengan Kolom #3 (Disetujui)</div>`}
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Jabatan / Unit</label>
+            <input type="text" data-sig-idx="${idx}" data-sig-field="role" value="${escapeHtml(sig.role)}"
+              class="sig-input w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Nama Pejabat (Opsional)</label>
+            <input type="text" data-sig-idx="${idx}" data-sig-field="name" value="${escapeHtml(sig.name)}" placeholder="Kosongkan untuk tanda tangan manual"
+              class="sig-input w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Tanggal Kolom Ini</label>
+            <input type="text" data-sig-idx="${idx}" data-sig-field="date" value="${escapeHtml(sig.date || "")}" placeholder="Contoh: 15 Oktober 2026"
+              class="sig-input w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 outline-none bg-white" />
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll(".sig-input").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+          const idx = Number(e.target.dataset.sigIdx);
+          const field = e.target.dataset.sigField;
+          state.signatures[idx][field] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+    }
+
+    // Render Phases & Steps Editor
+    function renderPhasesEditor() {
+      const container = document.getElementById("phases-container");
+      if (!container) return;
+
+      container.innerHTML = state.phases.map((phase, pIdx) => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
+          <!-- Phase Header -->
+          <div class="bg-slate-800 text-white px-3.5 py-2.5 flex items-center gap-2">
+            <input type="text" data-pidx="${pIdx}" data-pfield="no" value="${escapeHtml(phase.no)}"
+              class="phase-input w-12 px-2 py-1 text-xs font-bold bg-slate-700 text-white border border-slate-600 rounded focus:outline-none focus:border-sky-400 text-center" />
+            <input type="text" data-pidx="${pIdx}" data-pfield="title" value="${escapeHtml(phase.title)}" placeholder="Nama Tahap Utama"
+              class="phase-input flex-1 px-2.5 py-1 text-xs font-semibold bg-slate-700 text-white border border-slate-600 rounded focus:outline-none focus:border-sky-400" />
+            <button type="button" data-action="add-step" data-pidx="${pIdx}" title="Tambah Sub-Tahap"
+              class="phase-action inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold bg-sky-600 hover:bg-sky-500 text-white rounded transition shrink-0">
+              <i data-lucide="plus" class="w-3 h-3"></i> Sub-Tahap
+            </button>
+            ${state.phases.length > 1 ? `
+            <button type="button" data-action="del-phase" data-pidx="${pIdx}" title="Hapus Tahap Utama"
+              class="phase-action p-1 text-rose-300 hover:text-rose-100 hover:bg-rose-600/40 rounded transition shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>` : ""}
+          </div>
+
+          <!-- Steps List -->
+          <div class="p-3 space-y-3 bg-slate-50/70">
+            ${phase.steps.map((step, sIdx) => `
+              <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                  <div class="flex items-center gap-2 flex-1 min-w-0">
+                    <input type="text" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="no" value="${escapeHtml(step.no)}"
+                      class="step-input w-14 px-2 py-1 text-xs font-bold border border-slate-300 rounded bg-slate-50 text-center focus:ring-1 focus:ring-sky-500 outline-none" />
+                    <input type="text" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="tahapan" value="${escapeHtml(step.tahapan)}" placeholder="Nama Sub-Tahapan Pekerjaan"
+                      class="step-input flex-1 px-2.5 py-1 text-xs font-semibold border border-slate-300 rounded focus:ring-1 focus:ring-sky-500 outline-none" />
+                  </div>
+                  ${phase.steps.length > 1 ? `
+                  <button type="button" data-action="del-step" data-pidx="${pIdx}" data-sidx="${sIdx}" title="Hapus Sub-Tahap"
+                    class="step-action p-1 text-slate-400 hover:text-rose-600 rounded transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>` : ""}
+                </div>
+
+                <!-- Peralatan & Material with Chip Library -->
+                <div class="p-2.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="block text-[11px] font-semibold text-slate-700">Peralatan &amp; Material</label>
+                    <button type="button" data-action="insert-bullet" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="peralatan"
+                      title="Tambah atau format bullet (Enter otomatis lanjut bullet)"
+                      class="bullet-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded transition">
+                      <span>•</span><span>Bullet</span>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-1 items-center">
+                    ${equipmentChips.map((eq, cIdx) => {
+                      const active = (step.peralatan || "").split(/\r?\n/).some(l => l.replace(/^[•\-*]\s*/, "").trim().toLowerCase() === eq.toLowerCase());
+                      return `
+                      <span class="inline-flex items-center rounded-full border text-[10px] font-medium transition ${active ? "bg-sky-600 text-white border-sky-600" : "bg-white text-slate-700 border-slate-200 hover:border-sky-300"}">
+                        <button type="button" data-chip-type="equip" data-pidx="${pIdx}" data-sidx="${sIdx}" data-chip-val="${escapeHtml(eq)}"
+                          class="quick-chip pl-2 pr-1 py-0.5 rounded-l-full">
+                          ${active ? "✓" : "+"} ${escapeHtml(eq)}
+                        </button>
+                        <button type="button" data-del-chip-type="equip" data-chip-idx="${cIdx}" title="Hapus pilihan ini"
+                          class="del-chip-btn pr-1.5 pl-0.5 py-0.5 rounded-r-full opacity-70 hover:opacity-100 ${active ? "hover:text-rose-200" : "hover:text-rose-600"}">×</button>
+                      </span>`;
+                    }).join("")}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" data-add-input="equip" data-pidx="${pIdx}" data-sidx="${sIdx}" placeholder="Tambah pilihan peralatan baru..."
+                      class="add-chip-input flex-1 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none" />
+                    <button type="button" data-add-btn="equip" data-pidx="${pIdx}" data-sidx="${sIdx}"
+                      class="add-chip-btn px-2.5 py-1 text-[11px] font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-md transition shrink-0">+ Tambah</button>
+                  </div>
+                  <textarea rows="3" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="peralatan" placeholder="Klik chip di atas atau ketik item..."
+                    class="step-input bullet-textarea w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none">${escapeHtml(step.peralatan)}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-[11px] font-semibold text-slate-600">Potensi Bahaya / Kecelakaan</label>
+                      <button type="button" data-action="insert-bullet" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="bahaya"
+                        title="Tambah atau format bullet (Enter otomatis lanjut bullet)"
+                        class="bullet-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded transition">
+                        <span>•</span><span>Bullet</span>
+                      </button>
+                    </div>
+                    <textarea rows="3" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="bahaya" placeholder="Ketik bahaya atau klik • Bullet..."
+                      class="step-input bullet-textarea w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none">${escapeHtml(step.bahaya)}</textarea>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-[11px] font-semibold text-slate-600">Dampak / Kerugian</label>
+                      <button type="button" data-action="insert-bullet" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="dampak"
+                        title="Tambah atau format bullet (Enter otomatis lanjut bullet)"
+                        class="bullet-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded transition">
+                        <span>•</span><span>Bullet</span>
+                      </button>
+                    </div>
+                    <textarea rows="3" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="dampak" placeholder="Ketik dampak atau klik • Bullet..."
+                      class="step-input bullet-textarea w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none">${escapeHtml(step.dampak)}</textarea>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-[11px] font-semibold text-slate-600">Tindakan Pengendalian</label>
+                      <button type="button" data-action="insert-bullet" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="pengendalian"
+                        title="Tambah atau format bullet (Enter otomatis lanjut bullet)"
+                        class="bullet-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded transition">
+                        <span>•</span><span>Bullet</span>
+                      </button>
+                    </div>
+                    <textarea rows="3" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="pengendalian" placeholder="Ketik pengendalian atau klik • Bullet..."
+                      class="step-input bullet-textarea w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none">${escapeHtml(step.pengendalian)}</textarea>
+                  </div>
+                </div>
+
+                <!-- APD with Chip Library -->
+                <div class="p-2.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="block text-[11px] font-semibold text-slate-700">Alat Pelindung Diri (APD)</label>
+                    <button type="button" data-action="insert-bullet" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="apd"
+                      title="Tambah atau format bullet (Enter otomatis lanjut bullet)"
+                      class="bullet-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded transition">
+                      <span>•</span><span>Bullet</span>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-1 items-center">
+                    ${apdChips.map((apd, cIdx) => {
+                      const active = (step.apd || "").split(/\r?\n/).some(l => l.replace(/^[•\-*]\s*/, "").trim().toLowerCase() === apd.toLowerCase());
+                      return `
+                      <span class="inline-flex items-center rounded-full border text-[10px] font-medium transition ${active ? "bg-sky-600 text-white border-sky-600" : "bg-white text-slate-700 border-slate-200 hover:border-sky-300"}">
+                        <button type="button" data-chip-type="apd" data-pidx="${pIdx}" data-sidx="${sIdx}" data-chip-val="${escapeHtml(apd)}"
+                          class="quick-chip pl-2 pr-1 py-0.5 rounded-l-full">
+                          ${active ? "✓" : "+"} ${escapeHtml(apd)}
+                        </button>
+                        <button type="button" data-del-chip-type="apd" data-chip-idx="${cIdx}" title="Hapus pilihan ini"
+                          class="del-chip-btn pr-1.5 pl-0.5 py-0.5 rounded-r-full opacity-70 hover:opacity-100 ${active ? "hover:text-rose-200" : "hover:text-rose-600"}">×</button>
+                      </span>`;
+                    }).join("")}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" data-add-input="apd" data-pidx="${pIdx}" data-sidx="${sIdx}" placeholder="Tambah pilihan APD baru (otomatis muncul di semua tahap)..."
+                      class="add-chip-input flex-1 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none" />
+                    <button type="button" data-add-btn="apd" data-pidx="${pIdx}" data-sidx="${sIdx}"
+                      class="add-chip-btn px-2.5 py-1 text-[11px] font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-md transition shrink-0">+ Tambah</button>
+                  </div>
+                  <textarea rows="2" data-pidx="${pIdx}" data-sidx="${sIdx}" data-sfield="apd" placeholder="Klik chip di atas atau ketik APD..."
+                    class="step-input bullet-textarea w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:ring-1 focus:ring-sky-500 outline-none">${escapeHtml(step.apd)}</textarea>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      // Attach listeners
+      container.querySelectorAll(".phase-input").forEach(el => {
+        el.addEventListener("input", (e) => {
+          const pIdx = Number(e.target.dataset.pidx);
+          const field = e.target.dataset.pfield;
+          state.phases[pIdx][field] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      container.querySelectorAll(".step-input").forEach(el => {
+        el.addEventListener("input", (e) => {
+          const pIdx = Number(e.target.dataset.pidx);
+          const sIdx = Number(e.target.dataset.sidx);
+          const field = e.target.dataset.sfield;
+          state.phases[pIdx].steps[sIdx][field] = e.target.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      container.querySelectorAll(".phase-action, .step-action").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.action;
+          const pIdx = Number(btn.dataset.pidx);
+          const sIdx = Number(btn.dataset.sidx);
+          if (action === "add-step") {
+            const nextNum = state.phases[pIdx].steps.length + 1;
+            const phaseNum = (state.phases[pIdx].no || `${pIdx + 1}`).replace(/\.$/, "");
+            state.phases[pIdx].steps.push({
+              id: "s_" + Date.now(),
+              no: `${phaseNum}.${nextNum}`,
+              tahapan: "",
+              peralatan: "",
+              bahaya: "",
+              dampak: "",
+              pengendalian: "",
+              apd: ""
+            });
+            saveState();
+            renderPhasesEditor();
+            renderPreview();
+          } else if (action === "del-phase") {
+            state.phases.splice(pIdx, 1);
+            saveState();
+            renderPhasesEditor();
+            renderPreview();
+          } else if (action === "del-step") {
+            state.phases[pIdx].steps.splice(sIdx, 1);
+            saveState();
+            renderPhasesEditor();
+            renderPreview();
+          }
+        });
+      });
+
+      // Quick chip click (toggle add/remove item in Peralatan or APD)
+      container.querySelectorAll(".quick-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const type = chip.dataset.chipType;
+          const field = type === "equip" ? "peralatan" : "apd";
+          const pIdx = Number(chip.dataset.pidx);
+          const sIdx = Number(chip.dataset.sidx);
+          const itemVal = chip.dataset.chipVal;
+          const current = state.phases[pIdx].steps[sIdx][field] || "";
+          const lines = current.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const useBullet = lines.some(l => /^[•\-*]\s*/.test(l));
+          const existingIdx = lines.findIndex(l => l.replace(/^[•\-*]\s*/, "").toLowerCase() === itemVal.toLowerCase());
+          if (existingIdx >= 0) {
+            lines.splice(existingIdx, 1);
+          } else {
+            lines.push(useBullet ? `• ${itemVal}` : itemVal);
+          }
+          state.phases[pIdx].steps[sIdx][field] = lines.join("\n");
+          saveState();
+          renderPhasesEditor();
+          renderPreview();
+        });
+      });
+
+      // Delete chip from shared library
+      container.querySelectorAll(".del-chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.delChipType;
+          const idx = Number(btn.dataset.chipIdx);
+          if (type === "equip") {
+            equipmentChips.splice(idx, 1);
+            saveChips(EQUIP_CHIPS_KEY, equipmentChips);
+          } else {
+            apdChips.splice(idx, 1);
+            saveChips(APD_CHIPS_KEY, apdChips);
+          }
+          renderPhasesEditor();
+          showToast("Pilihan dihapus dari daftar cepat");
+        });
+      });
+
+      // Add new chip to shared library (and auto-insert into current step)
+      function handleAddChip(type, pIdx, sIdx, inputEl) {
+        const val = (inputEl?.value || "").trim();
+        if (!val) return;
+        const list = type === "equip" ? equipmentChips : apdChips;
+        const key = type === "equip" ? EQUIP_CHIPS_KEY : APD_CHIPS_KEY;
+        const field = type === "equip" ? "peralatan" : "apd";
+        if (!list.some(x => x.toLowerCase() === val.toLowerCase())) {
+          list.push(val);
+          saveChips(key, list);
+        }
+        // Also insert into current step automatically
+        const current = state.phases[pIdx].steps[sIdx][field] || "";
+        const lines = current.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const useBullet = lines.some(l => /^[•\-*]\s*/.test(l));
+        if (!lines.some(l => l.replace(/^[•\-*]\s*/, "").toLowerCase() === val.toLowerCase())) {
+          lines.push(useBullet ? `• ${val}` : val);
+          state.phases[pIdx].steps[sIdx][field] = lines.join("\n");
+          saveState();
+        }
+        renderPhasesEditor();
+        renderPreview();
+        showToast(`"${val}" ditambahkan ke semua tahap`);
+      }
+
+      container.querySelectorAll(".add-chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const type = btn.dataset.addBtn;
+          const pIdx = Number(btn.dataset.pidx);
+          const sIdx = Number(btn.dataset.sidx);
+          const inp = container.querySelector(`input[data-add-input="${type}"][data-pidx="${pIdx}"][data-sidx="${sIdx}"]`);
+          handleAddChip(type, pIdx, sIdx, inp);
+        });
+      });
+
+      container.querySelectorAll(".add-chip-input").forEach(inp => {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const type = inp.dataset.addInput;
+            const pIdx = Number(inp.dataset.pidx);
+            const sIdx = Number(inp.dataset.sidx);
+            handleAddChip(type, pIdx, sIdx, inp);
+          }
+        });
+      });
+
+      // Bullet button: format existing lines with "• " or insert a new "• " line
+      container.querySelectorAll(".bullet-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pIdx = Number(btn.dataset.pidx);
+          const sIdx = Number(btn.dataset.sidx);
+          const field = btn.dataset.sfield;
+          const ta = container.querySelector(`textarea[data-pidx="${pIdx}"][data-sidx="${sIdx}"][data-sfield="${field}"]`);
+          const val = state.phases[pIdx].steps[sIdx][field] || "";
+          let nextVal = "";
+          if (!val.trim()) {
+            nextVal = "• ";
+          } else {
+            const lines = val.split(/\r?\n/);
+            const hasUnbulleted = lines.some(l => l.trim() && !/^[•\-*]\s*/.test(l.trim()));
+            if (hasUnbulleted) {
+              nextVal = lines.map(l => {
+                const t = l.trim();
+                if (!t) return "";
+                return /^[•\-*]\s*/.test(t) ? `• ${t.replace(/^[•\-*]\s*/, "")}` : `• ${t}`;
+              }).filter(Boolean).join("\n");
+            } else {
+              nextVal = val.replace(/\s+$/, "") + "\n• ";
+            }
+          }
+          state.phases[pIdx].steps[sIdx][field] = nextVal;
+          if (ta) {
+            ta.value = nextVal;
+            ta.focus();
+            ta.setSelectionRange(nextVal.length, nextVal.length);
+          }
+          saveState();
+          renderPreview();
+        });
+      });
+
+      // Auto-continue bullet when pressing Enter inside bullet-textarea
+      container.querySelectorAll(".bullet-textarea").forEach(ta => {
+        ta.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" || e.shiftKey) return;
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+          const val = ta.value;
+          const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+          const currentLine = val.slice(lineStart, start);
+          const match = currentLine.match(/^(\s*(?:•|-|\*)\s*)/);
+          if (!match) return;
+          e.preventDefault();
+          const pIdx = Number(ta.dataset.pidx);
+          const sIdx = Number(ta.dataset.sidx);
+          const field = ta.dataset.sfield;
+          if (currentLine.trim() === "•" || currentLine.trim() === "-" || currentLine.trim() === "*") {
+            // Exit bullet list on empty bullet line
+            const newVal = val.slice(0, lineStart) + val.slice(end);
+            ta.value = newVal;
+            ta.setSelectionRange(lineStart, lineStart);
+          } else {
+            const prefix = "\n• ";
+            const newVal = val.slice(0, start) + prefix + val.slice(end);
+            ta.value = newVal;
+            const pos = start + prefix.length;
+            ta.setSelectionRange(pos, pos);
+          }
+          state.phases[pIdx].steps[sIdx][field] = ta.value;
+          saveState();
+          renderPreview();
+        });
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // Render Real-Time JSA Document Preview (Matches uploaded DOCX layout)
+    function renderPreview() {
+      const docEl = document.getElementById("jsa-document");
+      if (!docEl) return;
+
+      const rowsHtml = state.phases.map(phase => {
+        const phaseRow = `
+          <tr>
+            <td class="text-center font-bold">${escapeHtml(phase.no)}</td>
+            <td colspan="6" class="font-bold">${escapeHtml(phase.title)}</td>
+          </tr>
+        `;
+        const stepsRows = phase.steps.map(step => `
+          <tr>
+            <td class="text-center">${escapeHtml(step.no)}</td>
+            <td>${escapeHtml(step.tahapan)}</td>
+            <td>${formatBulletsHtml(step.peralatan)}</td>
+            <td>${formatBulletsHtml(step.bahaya)}</td>
+            <td>${formatBulletsHtml(step.dampak)}</td>
+            <td>${formatBulletsHtml(step.pengendalian)}</td>
+            <td>${formatBulletsHtml(step.apd)}</td>
+          </tr>
+        `).join("");
+        return phaseRow + stepsRows;
+      }).join("");
+
+      docEl.innerHTML = `
+        <div>
+          <table class="jsa-table">
+            <colgroup>
+              ${normalizeWidths(state.tableColWidths, DEFAULT_MAIN_COL_WIDTHS).map(w => `<col style="width: ${w.toFixed(2)}%;" />`).join("")}
+            </colgroup>
+            <!-- Row 0: Logo & Title -->
+            <tr>
+              <td colspan="2" class="text-center align-middle" style="vertical-align: middle; padding: 6px;">
+                ${getActiveLogoSrc()
+                  ? `<img src="${getActiveLogoSrc()}" alt="Logo Formulir" style="height: ${Number(state.logoHeight || 44)}px; max-height: ${Number(state.logoHeight || 44)}px; max-width: ${Number(state.logoMaxWidth || 100)}%; width: auto; object-fit: contain; margin: 0 auto; display: block;" />`
+                  : ""}
+              </td>
+              <td colspan="5" class="text-center font-bold" style="vertical-align: middle; font-size: 14px; letter-spacing: 0.3px;">
+                FORMULIR JOB SAFETY ANALYSIS (JSA)
+              </td>
+            </tr>
+            <!-- Row 1: Tanggal Terbit & Nomor Dokumen -->
+            <tr>
+              <td colspan="4">Tanggal Terbit Formulir : ${escapeHtml(state.tanggalTerbit)}</td>
+              <td colspan="3">Nomor Dokumen : ${escapeHtml(state.nomorDokumen)}</td>
+            </tr>
+            <!-- Row 2: Metadata Headers -->
+            <tr class="jsa-gray text-center font-bold" style="font-size: 10px;">
+              <td colspan="2" style="vertical-align: middle;">NAMA PEKERJAAN</td>
+              <td colspan="2" style="vertical-align: middle;">LOKASI</td>
+              <td colspan="2" style="vertical-align: middle;">UNIT ST/ KONTRAKTOR</td>
+              <td style="vertical-align: middle;">PERIODE PELAKSANAAN PEKERJAAN</td>
+            </tr>
+            <!-- Row 3: Metadata Values -->
+            <tr class="text-center" style="font-size: 10.5px;">
+              <td colspan="2" style="vertical-align: middle; padding: 8px 6px;">${escapeHtml(state.namaPekerjaan)}</td>
+              <td colspan="2" style="vertical-align: middle; padding: 8px 6px;">${escapeHtml(state.lokasi)}</td>
+              <td colspan="2" style="vertical-align: middle; padding: 8px 6px;">${escapeHtml(state.kontraktor)}</td>
+              <td style="vertical-align: middle; padding: 8px 6px;">${escapeHtml(state.periode)}</td>
+            </tr>
+            <!-- Row 4: Contact Person (Sejajar dengan Peralatan dan Material) -->
+            <tr>
+              <td colspan="3" style="vertical-align: middle; padding: 6px; white-space: nowrap;">Contact Person Penanggung Jawab Pekerjaan</td>
+              <td colspan="2" style="vertical-align: middle; padding: 6px;">Nama : ${escapeHtml(state.cpNama)}</td>
+              <td colspan="2" style="vertical-align: middle; padding: 6px;">No Telepon : ${escapeHtml(state.cpTelp)}</td>
+            </tr>
+            <!-- Row 5: JSA Table Column Headers -->
+            <tr class="jsa-gray text-center font-bold" style="font-size: 9.5px;">
+              <td style="vertical-align: middle;">NO</td>
+              <td style="vertical-align: middle;">TAHAPAN PEKERJAAN</td>
+              <td style="vertical-align: middle;">PERALATAN DAN MATERIAL KERJA YANG DIGUNAKAN</td>
+              <td style="vertical-align: middle;">POTENSI BAHAYA/ KECELAKAAN</td>
+              <td style="vertical-align: middle;">DAMPAK/ KERUGIAN</td>
+              <td style="vertical-align: middle;">TINDAKAN PENGENDALIAN</td>
+              <td style="vertical-align: middle;">ALAT PELINDUNG DIRI YANG DIGUNAKAN</td>
+            </tr>
+            <!-- Dynamic Phases & Steps -->
+            ${rowsHtml}
+          </table>
+          <!-- 4-Column Flexible Signature Table (Col 3 & 4 share merged 'Disetujui' header) -->
+          <table class="jsa-table" style="border-top: none;">
+            <colgroup>
+              ${normalizeWidths(state.sigLayout?.widths, DEFAULT_SIG_LAYOUT.widths).map(w => `<col style="width: ${w.toFixed(2)}%;" />`).join("")}
+            </colgroup>
+            <!-- Row 1: Diajukan | Diperiksa | Disetujui (merged cols 3 & 4) -->
+            <tr class="text-center font-bold" style="font-size: 10px;">
+              <td style="border-top: none; padding: 4px 6px;">${escapeHtml(state.signatures[0]?.label || "Diajukan")}</td>
+              <td style="border-top: none; padding: 4px 6px;">${escapeHtml(state.signatures[1]?.label || "Diperiksa")}</td>
+              <td colspan="2" style="border-top: none; padding: 4px 6px;">${escapeHtml(state.signatures[2]?.label || "Disetujui")}</td>
+            </tr>
+            <!-- Row 2: Tanggal masing-masing kolom (di bawah Diajukan/Diperiksa/Disetujui) -->
+            <tr class="text-center" style="font-size: 10px;">
+              ${state.signatures.slice(0, 4).map(sig => `<td style="padding: 4px 6px; text-align: left;">Tanggal: ${escapeHtml(sig?.date || "")}</td>`).join("")}
+            </tr>
+            <!-- Row 3: Jabatan/Unit & Ruang TTD -->
+            <tr class="text-center" style="font-size: 10px;">
+              ${state.signatures.slice(0, 4).map(sig => `
+                <td style="height: ${Number(state.sigLayout?.height || 95)}px; padding: 6px; vertical-align: top;">
+                  <div class="flex flex-col justify-between" style="height: 100%; min-height: ${Math.max(40, Number(state.sigLayout?.height || 95) - 12)}px;">
+                    <div class="font-medium">${escapeHtml(sig?.role || "")}</div>
+                    ${sig?.name ? `<div class="font-bold underline pt-4">${escapeHtml(sig.name)}</div>` : `<div style="height: 18px;"></div>`}
+                  </div>
+                </td>
+              `).join("")}
+            </tr>
+          </table>
+        </div>
+
+        <!-- Document Footer -->
+        <div class="flex items-center justify-between pt-4 mt-4 text-[11px] italic text-slate-800">
+          <span>${escapeHtml(state.footerTitle || "Formulir Job Safety Analysis (JSA)")}</span>
+          <span>Halaman | 1</span>
+        </div>
+      `;
+    }
+
+    // Add Phase Button
+    document.getElementById("btn-add-phase").addEventListener("click", () => {
+      const nextNum = state.phases.length + 1;
+      state.phases.push({
+        id: "p_" + Date.now(),
+        no: `${nextNum}.`,
+        title: `Tahap Pekerjaan ${nextNum}`,
+        steps: [
+          {
+            id: "s_" + Date.now() + "_1",
+            no: `${nextNum}.1`,
+            tahapan: "",
+            peralatan: "",
+            bahaya: "",
+            dampak: "",
+            pengendalian: "",
+            apd: ""
+          }
+        ]
+      });
+      saveState();
+      renderPhasesEditor();
+      renderPreview();
+      showToast("Tahap utama baru ditambahkan");
+    });
+
+    // Editor Section Tabs
+    document.querySelectorAll(".editor-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.sectionTab;
+        document.querySelectorAll(".editor-tab").forEach(t => {
+          t.classList.remove("bg-sky-600", "text-white", "shadow-sm");
+          t.classList.add("text-slate-600", "hover:bg-slate-200");
+        });
+        tab.classList.add("bg-sky-600", "text-white", "shadow-sm");
+        tab.classList.remove("text-slate-600", "hover:bg-slate-200");
+
+        ["info", "steps", "sign"].forEach(id => {
+          const panel = document.getElementById(`tab-content-${id}`);
+          if (panel) panel.classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    // Mobile View Switcher (Form vs Preview)
+    const tabBtnForm = document.getElementById("tab-btn-form");
+    const tabBtnPreview = document.getElementById("tab-btn-preview");
+    const formPanel = document.getElementById("form-panel");
+    const previewWrapper = document.getElementById("preview-wrapper");
+
+    function setMobileTab(mode) {
+      if (mode === "form") {
+        formPanel.classList.remove("hidden");
+        formPanel.classList.add("flex");
+        previewWrapper.classList.add("hidden");
+        previewWrapper.classList.remove("flex");
+        tabBtnForm.classList.add("bg-white", "text-sky-700", "shadow-sm");
+        tabBtnForm.classList.remove("text-slate-600");
+        tabBtnPreview.classList.remove("bg-white", "text-sky-700", "shadow-sm");
+        tabBtnPreview.classList.add("text-slate-600");
+      } else {
+        previewWrapper.classList.remove("hidden");
+        previewWrapper.classList.add("flex");
+        formPanel.classList.add("hidden");
+        formPanel.classList.remove("flex");
+        tabBtnPreview.classList.add("bg-white", "text-sky-700", "shadow-sm");
+        tabBtnPreview.classList.remove("text-slate-600");
+        tabBtnForm.classList.remove("bg-white", "text-sky-700", "shadow-sm");
+        tabBtnForm.classList.add("text-slate-600");
+      }
+    }
+
+    tabBtnForm.addEventListener("click", () => setMobileTab("form"));
+    tabBtnPreview.addEventListener("click", () => setMobileTab("preview"));
+
+    // Zoom Controls
+    document.querySelectorAll(".zoom-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentZoom = Number(btn.dataset.zoom);
+        const container = document.getElementById("preview-zoom-container");
+        if (container) {
+          container.style.transform = `scale(${currentZoom})`;
+          container.style.width = `${100 / currentZoom}%`;
+        }
+        document.querySelectorAll(".zoom-btn").forEach(b => {
+          b.classList.remove("bg-sky-600", "text-white", "border-sky-600");
+          b.classList.add("bg-white/80", "text-slate-700", "border-slate-300");
+        });
+        btn.classList.add("bg-sky-600", "text-white", "border-sky-600");
+        btn.classList.remove("bg-white/80", "text-slate-700", "border-slate-300");
+      });
+    });
+
+    // Load Sample & Reset Modal
+    function handleLoadSample() {
+      state = deepClone(SAMPLE_DATA);
+      saveState();
+      syncLogoControls();
+      syncStaticInputsFromState();
+      renderPhasesEditor();
+      renderSignaturesEditor();
+      renderPreview();
+      showToast("Contoh data JSA berhasil dimuat");
+    }
+
+    document.getElementById("btn-load-sample").addEventListener("click", handleLoadSample);
+    document.getElementById("btn-load-sample-mobile").addEventListener("click", handleLoadSample);
+
+    const confirmModal = document.getElementById("confirm-modal");
+    function openResetModal() {
+      confirmModal.classList.remove("hidden");
+      confirmModal.classList.add("flex");
+    }
+    function closeResetModal() {
+      confirmModal.classList.add("hidden");
+      confirmModal.classList.remove("flex");
+    }
+
+    document.getElementById("btn-reset").addEventListener("click", openResetModal);
+    document.getElementById("btn-reset-mobile").addEventListener("click", openResetModal);
+    document.getElementById("modal-cancel").addEventListener("click", closeResetModal);
+    document.getElementById("modal-confirm").addEventListener("click", () => {
+      state = deepClone(EMPTY_DATA);
+      saveState();
+      syncLogoControls();
+      syncStaticInputsFromState();
+      renderPhasesEditor();
+      renderSignaturesEditor();
+      renderPreview();
+      closeResetModal();
+      showToast("Formulir berhasil dikosongkan");
+    });
+
+    // Print Action
+    document.getElementById("btn-print").addEventListener("click", () => {
+      window.print();
+    });
+
+    // Download PDF Action (html2pdf.js)
+    document.getElementById("btn-pdf").addEventListener("click", async () => {
+      const element = document.getElementById("jsa-document");
+      if (!element) return;
+      if (typeof window.html2pdf === "undefined") {
+        showToast("Menggunakan dialog Print sistem untuk simpan PDF...");
+        window.print();
+        return;
+      }
+      showToast("Menyiapkan file PDF...");
+      const safeName = (state.namaPekerjaan || "JSA_Formulir").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const opt = {
+        margin: [8, 8, 8, 8],
+        filename: `JSA_${safeName}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+      };
+      try {
+        await window.html2pdf().set(opt).from(element).save();
+        showToast("File PDF berhasil diunduh");
+      } catch (err) {
+        showToast("Gagal membuat PDF otomatis, membuka dialog Print...");
+        window.print();
+      }
+    });
+
+    // Helper: load active logo, convert to PNG bytes, and compute proportional DOCX EMU size
+    async function getLogoForDocx() {
+      const src = getActiveLogoSrc();
+      if (!src) return null;
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = src;
+        });
+        const natW = img.naturalWidth || 300;
+        const natH = img.naturalHeight || 100;
+        const canvas = document.createElement("canvas");
+        canvas.width = natW;
+        canvas.height = natH;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, natW, natH);
+        const pngDataUrl = canvas.toDataURL("image/png");
+        const base64 = pngDataUrl.split(",")[1];
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+        // Compute proportional EMU size matching preview height (1px ≈ 9525 EMU)
+        const targetHpx = Number(state.logoHeight || 44);
+        const ratio = natW / natH;
+        let emuH = Math.round(targetHpx * 9525);
+        let emuW = Math.round(emuH * ratio);
+        // Clamp max width to ~160px equivalent scaled by logoMaxWidth%
+        const maxEmuW = Math.round((160 * (Number(state.logoMaxWidth || 100) / 100)) * 9525);
+        if (emuW > maxEmuW) {
+          emuW = maxEmuW;
+          emuH = Math.round(emuW / ratio);
+        }
+        return { bytes, cx: emuW, cy: emuH };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const XML_DECL = "<" + "?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?" + ">";
+
+    function xmlEsc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    // Download DOCX Action (Pure OOXML via JSZip - 100% compatible with Word, LibreOffice & Google Docs)
+    document.getElementById("btn-docx").addEventListener("click", async () => {
+      if (typeof window.JSZip === "undefined") {
+        showToast("Library JSZip belum siap, silakan periksa koneksi internet.");
+        return;
+      }
+      showToast("Menyiapkan file DOCX...");
+      try {
+        const zip = new window.JSZip();
+        const logoInfo = await getLogoForDocx();
+        const logoBytes = logoInfo ? logoInfo.bytes : null;
+
+        const contentTypes = `${XML_DECL}
+\x3cTypes xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  \x3cDefault Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  \x3cDefault Extension="xml" ContentType="application/xml"/>
+  \x3cDefault Extension="png" ContentType="image/png"/>
+  \x3cOverride PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  \x3cOverride PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+\x3c/Types>`;
+
+        const rootRels = `${XML_DECL}
+\x3cRelationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  \x3cRelationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+\x3c/Relationships>`;
+
+        const docRels = `${XML_DECL}
+\x3cRelationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  \x3cRelationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  ${logoBytes ? '\x3cRelationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>' : ''}
+\x3c/Relationships>`;
+
+        const footerXml = `${XML_DECL}
+\x3cw:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  \x3cw:p>
+    \x3cw:pPr>
+      \x3cw:tabs>\x3cw:tab w:val="right" w:pos="15700"/>\x3c/w:tabs>
+    \x3c/w:pPr>
+    \x3cw:r>
+      \x3cw:rPr>\x3cw:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>\x3cw:i/>\x3cw:sz w:val="18"/>\x3c/w:rPr>
+      \x3cw:t xml:space="preserve">${xmlEsc(state.footerTitle || "Formulir Job Safety Analysis (JSA)")}\x3c/w:t>
+    \x3c/w:r>
+    \x3cw:r>\x3cw:tab/>\x3c/w:r>
+    \x3cw:r>
+      \x3cw:rPr>\x3cw:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>\x3cw:i/>\x3cw:sz w:val="18"/>\x3c/w:rPr>
+      \x3cw:t xml:space="preserve">Halaman | \x3c/w:t>
+    \x3c/w:r>
+    \x3cw:r>\x3cw:fldChar w:fldCharType="begin"/>\x3c/w:r>
+    \x3cw:r>\x3cw:instrText xml:space="preserve"> PAGE \x3c/w:instrText>\x3c/w:r>
+    \x3cw:r>\x3cw:fldChar w:fldCharType="separate"/>\x3c/w:r>
+    \x3cw:r>
+      \x3cw:rPr>\x3cw:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>\x3cw:i/>\x3cw:sz w:val="18"/>\x3c/w:rPr>
+      \x3cw:t>1\x3c/w:t>
+    \x3c/w:r>
+    \x3cw:r>\x3cw:fldChar w:fldCharType="end"/>\x3c/w:r>
+  \x3c/w:p>
+\x3c/w:ftr>`;
+
+        ensureStateDefaults(state);
+        const mainPct = normalizeWidths(state.tableColWidths, DEFAULT_MAIN_COL_WIDTHS);
+        const colWidths = mainPct.map(p => Math.round((p / 100) * 15700));
+        colWidths[colWidths.length - 1] += 15700 - colWidths.reduce((a, b) => a + b, 0);
+        const bordersXml = `\x3cw:tcBorders>
+          \x3cw:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          \x3cw:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          \x3cw:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          \x3cw:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        \x3c/w:tcBorders>`;
+
+        const makeP = (text, { bold = false, align = "left", size = 18, underline = false, bullet = false } = {}) => {
+          const jc = align === "center" ? `\x3cw:jc w:val="center"/>` : align === "right" ? `\x3cw:jc w:val="right"/>` : "";
+          const ind = bullet ? `\x3cw:ind w:left="260" w:hanging="160"/>` : "";
+          const rPr = `\x3cw:rPr>\x3cw:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${bold ? "\x3cw:b/>" : ""}${underline ? '\x3cw:u w:val="single"/>' : ""}\x3cw:sz w:val="${size}"/>\x3cw:szCs w:val="${size}"/>\x3c/w:rPr>`;
+          const displayText = bullet ? `•  ${text}` : text;
+          return `\x3cw:p>\x3cw:pPr>\x3cw:spacing w:before="30" w:after="30"/>${jc}${ind}\x3c/w:pPr>\x3cw:r>${rPr}\x3cw:t xml:space="preserve">${xmlEsc(displayText)}\x3c/w:t>\x3c/w:r>\x3c/w:p>`;
+        };
+
+        const makeBulletPs = (text, size = 17) => {
+          if (!text || !text.trim()) return makeP("", { size });
+          const lines = text.split(/\r?\n/).map(l => l.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
+          if (!lines.length) return makeP("", { size });
+          return lines.map(l => makeP(l, { size, bullet: true })).join("");
+        };
+
+        const sumWidths = (startCol, span) => colWidths.slice(startCol, startCol + span).reduce((a, b) => a + b, 0);
+
+        const makeCell = (contentXml, { startCol = 0, span = 1, shade = false, vAlign = "top" } = {}) => {
+          const w = sumWidths(startCol, span);
+          const spanXml = span > 1 ? `\x3cw:gridSpan w:val="${span}"/>` : "";
+          const shdXml = shade ? `\x3cw:shd w:val="clear" w:color="auto" w:fill="D9D9D9"/>` : "";
+          const vAlignXml = `\x3cw:vAlign w:val="${vAlign}"/>`;
+          return `\x3cw:tc>\x3cw:tcPr>\x3cw:tcW w:w="${w}" w:type="dxa"/>${spanXml}${bordersXml}${shdXml}${vAlignXml}\x3c/w:tcPr>${contentXml}\x3c/w:tc>`;
+        };
+
+        // Logo cell XML
+        const logoXml = logoBytes
+          ? `\x3cw:p>\x3cw:pPr>\x3cw:jc w:val="center"/>\x3c/w:pPr>\x3cw:r>\x3cw:drawing>\x3cwp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">\x3cwp:extent cx="${logoInfo.cx}" cy="${logoInfo.cy}"/>\x3cwp:docPr id="1" name="InJourneyLogo"/>\x3ca:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">\x3ca:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">\x3cpic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">\x3cpic:nvPicPr>\x3cpic:cNvPr id="0" name="image1.png"/>\x3cpic:cNvPicPr/>\x3c/pic:nvPicPr>\x3cpic:blipFill>\x3ca:blip r:embed="rId2" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>\x3ca:stretch>\x3ca:fillRect/>\x3c/a:stretch>\x3c/pic:blipFill>\x3cpic:spPr>\x3ca:xfrm>\x3ca:off x="0" y="0"/>\x3ca:ext cx="${logoInfo.cx}" cy="${logoInfo.cy}"/>\x3c/a:xfrm>\x3ca:prstGeom prst="rect">\x3ca:avLst/>\x3c/a:prstGeom>\x3c/pic:spPr>\x3c/pic:pic>\x3c/a:graphicData>\x3c/a:graphic>\x3c/wp:inline>\x3c/w:drawing>\x3c/w:r>\x3c/w:p>`
+          : makeP("", { align: "center", size: 20 });
+
+        const rowsXml = [];
+
+        // Row 0: Logo & Title
+        rowsXml.push(`\x3cw:tr>${makeCell(logoXml, { startCol: 0, span: 2, vAlign: "center" })}${makeCell(makeP("FORMULIR JOB SAFETY ANALYSIS (JSA)", { bold: true, align: "center", size: 26 }), { startCol: 2, span: 5, vAlign: "center" })}\x3c/w:tr>`);
+
+        // Row 1: Tanggal Terbit & Nomor Dokumen
+        rowsXml.push(`\x3cw:tr>${makeCell(makeP(`Tanggal Terbit Formulir : ${state.tanggalTerbit || ""}`, { size: 19 }), { startCol: 0, span: 4 })}${makeCell(makeP(`Nomor Dokumen : ${state.nomorDokumen || ""}`, { size: 19 }), { startCol: 4, span: 3 })}\x3c/w:tr>`);
+
+        // Row 2: Metadata Headers
+        rowsXml.push(`\x3cw:tr>${makeCell(makeP("NAMA PEKERJAAN", { bold: true, align: "center", size: 18 }), { startCol: 0, span: 2, shade: true, vAlign: "center" })}${makeCell(makeP("LOKASI", { bold: true, align: "center", size: 18 }), { startCol: 2, span: 2, shade: true, vAlign: "center" })}${makeCell(makeP("UNIT ST/ KONTRAKTOR", { bold: true, align: "center", size: 18 }), { startCol: 4, span: 2, shade: true, vAlign: "center" })}${makeCell(makeP("PERIODE PELAKSANAAN PEKERJAAN", { bold: true, align: "center", size: 18 }), { startCol: 6, span: 1, shade: true, vAlign: "center" })}\x3c/w:tr>`);
+
+        // Row 3: Metadata Values
+        rowsXml.push(`\x3cw:tr>${makeCell(makeP(state.namaPekerjaan || "", { align: "center", size: 19 }), { startCol: 0, span: 2, vAlign: "center" })}${makeCell(makeP(state.lokasi || "", { align: "center", size: 19 }), { startCol: 2, span: 2, vAlign: "center" })}${makeCell(makeP(state.kontraktor || "", { align: "center", size: 19 }), { startCol: 4, span: 2, vAlign: "center" })}${makeCell(makeP(state.periode || "", { align: "center", size: 19 }), { startCol: 6, span: 1, vAlign: "center" })}\x3c/w:tr>`);
+
+        // Row 4: Contact Person
+        rowsXml.push(`\x3cw:tr>${makeCell(makeP("Contact Person Penanggung Jawab Pekerjaan", { size: 18 }), { startCol: 0, span: 3, vAlign: "center" })}${makeCell(makeP(`Nama : ${state.cpNama || ""}`, { size: 18 }), { startCol: 3, span: 2, vAlign: "center" })}${makeCell(makeP(`No Telepon : ${state.cpTelp || ""}`, { size: 18 }), { startCol: 5, span: 2, vAlign: "center" })}\x3c/w:tr>`);
+
+        // Row 5: Table Headers
+        const headers = [
+          "NO",
+          "TAHAPAN PEKERJAAN",
+          "PERALATAN DAN MATERIAL KERJA YANG DIGUNAKAN",
+          "POTENSI BAHAYA/ KECELAKAAN",
+          "DAMPAK/ KERUGIAN",
+          "TINDAKAN PENGENDALIAN",
+          "ALAT PELINDUNG DIRI YANG DIGUNAKAN"
+        ];
+        rowsXml.push(`\x3cw:tr>\x3cw:trPr>\x3cw:tblHeader/>\x3c/w:trPr>${headers.map((h, i) => makeCell(makeP(h, { bold: true, align: "center", size: 17 }), { startCol: i, span: 1, shade: true, vAlign: "center" })).join("")}\x3c/w:tr>`);
+
+        // Dynamic Phases & Steps
+        state.phases.forEach(phase => {
+          rowsXml.push(`\x3cw:tr>${makeCell(makeP(phase.no || "", { bold: true, align: "center", size: 18 }), { startCol: 0, span: 1 })}${makeCell(makeP(phase.title || "", { bold: true, align: "left", size: 18 }), { startCol: 1, span: 6 })}\x3c/w:tr>`);
+          phase.steps.forEach(step => {
+            rowsXml.push(`\x3cw:tr>${makeCell(makeP(step.no || "", { align: "center", size: 18 }), { startCol: 0, span: 1 })}${makeCell(makeP(step.tahapan || "", { align: "left", size: 18 }), { startCol: 1, span: 1 })}${makeCell(makeBulletPs(step.peralatan, 17), { startCol: 2, span: 1 })}${makeCell(makeBulletPs(step.bahaya, 17), { startCol: 3, span: 1 })}${makeCell(makeBulletPs(step.dampak, 17), { startCol: 4, span: 1 })}${makeCell(makeBulletPs(step.pengendalian, 17), { startCol: 5, span: 1 })}${makeCell(makeBulletPs(step.apd, 17), { startCol: 6, span: 1 })}\x3c/w:tr>`);
+          });
+        });
+
+        // Separate 4-Column Signature Table (Col 3 & 4 share merged 'Disetujui' header)
+        const sigPct = normalizeWidths(state.sigLayout?.widths, DEFAULT_SIG_LAYOUT.widths);
+        const sigColWidths = sigPct.map(p => Math.round((p / 100) * 15700));
+        sigColWidths[sigColWidths.length - 1] += 15700 - sigColWidths.reduce((a, b) => a + b, 0);
+        const sigHeightDxa = Math.round(Number(state.sigLayout?.height || 95) * 15);
+
+        const noTopBordersXml = `\x3cw:tcBorders>
+          \x3cw:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          \x3cw:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          \x3cw:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+          \x3cw:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        \x3c/w:tcBorders>`;
+
+        const makeSigTableCell = (contentXml, w, noTop = false, span = 1) => {
+          const spanXml = span > 1 ? `\x3cw:gridSpan w:val="${span}"/>` : "";
+          return `\x3cw:tc>\x3cw:tcPr>\x3cw:tcW w:w="${w}" w:type="dxa"/>${spanXml}${noTop ? noTopBordersXml : bordersXml}\x3cw:vAlign w:val="top"/>\x3c/w:tcPr>${contentXml}\x3c/w:tc>`;
+        };
+
+        const sigHeaderRow = `\x3cw:tr>${makeSigTableCell(makeP(state.signatures[0]?.label || "Diajukan", { bold: true, align: "center", size: 17 }), sigColWidths[0], true, 1)}${makeSigTableCell(makeP(state.signatures[1]?.label || "Diperiksa", { bold: true, align: "center", size: 17 }), sigColWidths[1], true, 1)}${makeSigTableCell(makeP(state.signatures[2]?.label || "Disetujui", { bold: true, align: "center", size: 17 }), sigColWidths[2] + sigColWidths[3], true, 2)}\x3c/w:tr>`;
+        const sigDateBottomRow = `\x3cw:tr>${state.signatures.slice(0, 4).map((sig, i) => makeSigTableCell(makeP(`Tanggal: ${sig?.date || ""}`, { align: "left", size: 17 }), sigColWidths[i], false, 1)).join("")}\x3c/w:tr>`;
+        const sigBodyRow = `\x3cw:tr>\x3cw:trPr>\x3cw:trHeight w:val="${sigHeightDxa}" w:hRule="atLeast"/>\x3c/w:trPr>${state.signatures.slice(0, 4).map((sig, i) => {
+          const roleP = makeP(sig?.role || "", { align: "center", size: 17 });
+          const spacer = `\x3cw:p/>\x3cw:p/>\x3cw:p/>`;
+          const nameP = sig?.name ? makeP(sig.name, { bold: true, underline: true, align: "center", size: 17 }) : `\x3cw:p/>`;
+          return makeSigTableCell(roleP + spacer + nameP, sigColWidths[i], false, 1);
+        }).join("")}\x3c/w:tr>`;
+
+        const sigTblGrid = `\x3cw:tblGrid>${sigColWidths.map(w => `\x3cw:gridCol w:w="${w}"/>`).join("")}\x3c/w:tblGrid>`;
+        const tblGrid = `\x3cw:tblGrid>${colWidths.map(w => `\x3cw:gridCol w:w="${w}"/>`).join("")}\x3c/w:tblGrid>`;
+        const documentXml = `${XML_DECL}
+\x3cw:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  \x3cw:body>
+    \x3cw:tbl>
+      \x3cw:tblPr>
+        \x3cw:tblW w:w="15700" w:type="dxa"/>
+        \x3cw:tblLayout w:type="fixed"/>
+        \x3cw:tblCellMar>
+          \x3cw:top w:w="60" w:type="dxa"/>
+          \x3cw:left w:w="90" w:type="dxa"/>
+          \x3cw:bottom w:w="60" w:type="dxa"/>
+          \x3cw:right w:w="90" w:type="dxa"/>
+        \x3c/w:tblCellMar>
+      \x3c/w:tblPr>
+      ${tblGrid}
+      ${rowsXml.join("")}
+    \x3c/w:tbl>
+    \x3cw:tbl>
+      \x3cw:tblPr>
+        \x3cw:tblW w:w="15700" w:type="dxa"/>
+        \x3cw:tblLayout w:type="fixed"/>
+        \x3cw:tblCellMar>
+          \x3cw:top w:w="60" w:type="dxa"/>
+          \x3cw:left w:w="90" w:type="dxa"/>
+          \x3cw:bottom w:w="60" w:type="dxa"/>
+          \x3cw:right w:w="90" w:type="dxa"/>
+        \x3c/w:tblCellMar>
+      \x3c/w:tblPr>
+      ${sigTblGrid}
+      ${sigHeaderRow}
+      ${sigDateBottomRow}
+      ${sigBodyRow}
+    \x3c/w:tbl>
+    \x3cw:p/>
+    \x3cw:sectPr>
+      \x3cw:footerReference w:type="default" r:id="rId1"/>
+      \x3cw:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
+      \x3cw:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="450" w:footer="450" w:gutter="0"/>
+    \x3c/w:sectPr>
+  \x3c/w:body>
+\x3c/w:document>`;
+
+        zip.file("[Content_Types].xml", contentTypes);
+        zip.file("_rels/.rels", rootRels);
+        zip.file("word/_rels/document.xml.rels", docRels);
+        zip.file("word/document.xml", documentXml);
+        zip.file("word/footer1.xml", footerXml);
+        if (logoBytes) {
+          zip.file("word/media/image1.png", logoBytes);
+        }
+
+        const blob = await zip.generateAsync({
+          type: "blob",
+          mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        });
+        const safeName = (state.namaPekerjaan || "JSA_Formulir").replace(/[^a-zA-Z0-9_-]+/g, "_");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `JSA_${safeName}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("File DOCX berhasil diunduh");
+      } catch (err) {
+        console.error(err);
+        showToast("Terjadi kesalahan saat membuat file DOCX.");
+      }
+    });
+
+    // --- Project Library & Multi-File Management ---
+    const projectsModal = document.getElementById("projects-modal");
+    const newJsaModal = document.getElementById("new-jsa-modal");
+    const projectsSearchInp = document.getElementById("projects-search");
+
+    function openProjectsModal() {
+      renderProjectsList();
+      projectsModal.classList.remove("hidden");
+      projectsModal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeProjectsModal() {
+      projectsModal.classList.add("hidden");
+      projectsModal.classList.remove("flex");
+    }
+
+    function openNewJsaModal() {
+      document.getElementById("inp-new-project-name").value = "";
+      newJsaModal.classList.remove("hidden");
+      newJsaModal.classList.add("flex");
+      document.getElementById("inp-new-project-name").focus();
+    }
+
+    function closeNewJsaModal() {
+      newJsaModal.classList.add("hidden");
+      newJsaModal.classList.remove("flex");
+    }
+
+    function switchToProject(projId) {
+      const target = projects.find(p => p.id === projId);
+      if (!target) return;
+      syncActiveProjectToStore(true);
+      activeProjectId = target.id;
+      state = ensureStateDefaults(deepClone(target.data));
+      persistProjects();
+      syncLogoControls();
+      syncStaticInputsFromState();
+      renderPhasesEditor();
+      renderSignaturesEditor();
+      renderPreview();
+      closeProjectsModal();
+      showToast(`Membuka: ${state.namaPekerjaan || "JSA Tanpa Judul"}`);
+    }
+
+    function createNewProject(useSample) {
+      syncActiveProjectToStore(true);
+      const customName = document.getElementById("inp-new-project-name").value.trim();
+      const baseData = useSample ? deepClone(SAMPLE_DATA) : deepClone(EMPTY_DATA);
+      if (customName) {
+        baseData.namaPekerjaan = customName;
+      } else if (!useSample) {
+        baseData.namaPekerjaan = "JSA Baru";
+      }
+      const newProj = {
+        id: "jsa_" + Date.now(),
+        updatedAt: new Date().toISOString(),
+        data: baseData
+      };
+      projects.unshift(newProj);
+      activeProjectId = newProj.id;
+      state = deepClone(baseData);
+      persistProjects();
+      syncLogoControls();
+      syncStaticInputsFromState();
+      renderPhasesEditor();
+      renderSignaturesEditor();
+      renderPreview();
+      closeNewJsaModal();
+      closeProjectsModal();
+      showToast(`File JSA baru dibuat: ${state.namaPekerjaan}`);
+    }
+
+    function downloadJsonFile(filename, obj) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderProjectsList() {
+      const listEl = document.getElementById("projects-list");
+      if (!listEl) return;
+      const q = (projectsSearchInp?.value || "").trim().toLowerCase();
+      const sorted = [...projects].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+      const filtered = sorted.filter(p => {
+        if (!q) return true;
+        const d = p.data || {};
+        return (
+          (d.namaPekerjaan || "").toLowerCase().includes(q) ||
+          (d.nomorDokumen || "").toLowerCase().includes(q) ||
+          (d.lokasi || "").toLowerCase().includes(q) ||
+          (d.kontraktor || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-slate-500 text-xs">
+            Tidak ada proyek JSA yang cocok dengan pencarian.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const d = p.data || {};
+        const isActive = p.id === activeProjectId;
+        const title = escapeHtml(d.namaPekerjaan || "JSA Tanpa Judul");
+        const docNo = escapeHtml(d.nomorDokumen || "Tanpa No. Dokumen");
+        const loc = escapeHtml(d.lokasi || "-");
+        const updated = formatDateTime24(p.updatedAt);
+
+        return `
+          <div class="p-3.5 rounded-xl border ${isActive ? "border-sky-400 bg-sky-50/70" : "border-slate-200 bg-white"} shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${title}</span>
+                ${isActive ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-sky-600 text-white rounded-full">Sedang Dibuka</span>` : ""}
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                <span>No: <strong class="text-slate-700">${docNo}</strong></span>
+                <span>Lokasi: <strong class="text-slate-700">${loc}</strong></span>
+                <span>Diubah: ${updated}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isActive ? `
+              <button type="button" data-proj-action="open" data-proj-id="${p.id}"
+                class="proj-action-btn px-2.5 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition">
+                Buka / Revisi
+              </button>` : ""}
+              <button type="button" data-proj-action="dup" data-proj-id="${p.id}" title="Duplikat Proyek"
+                class="proj-action-btn px-2 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                Duplikat
+              </button>
+              <button type="button" data-proj-action="export" data-proj-id="${p.id}" title="Unduh File .json"
+                class="proj-action-btn px-2 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                .json
+              </button>
+              ${projects.length > 1 ? `
+              <button type="button" data-proj-action="delete" data-proj-id="${p.id}" title="Hapus Proyek"
+                class="proj-action-btn p-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".proj-action-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.projAction;
+          const id = btn.dataset.projId;
+          const target = projects.find(p => p.id === id);
+          if (!target) return;
+
+          if (action === "open") {
+            switchToProject(id);
+          } else if (action === "dup") {
+            const copyData = deepClone(target.data);
+            copyData.namaPekerjaan = (copyData.namaPekerjaan || "JSA") + " (Revisi)";
+            const dupProj = {
+              id: "jsa_" + Date.now(),
+              updatedAt: new Date().toISOString(),
+              data: copyData
+            };
+            projects.unshift(dupProj);
+            persistProjects();
+            renderProjectsList();
+            showToast("Proyek berhasil diduplikat");
+          } else if (action === "export") {
+            const safeName = (target.data?.namaPekerjaan || "JSA_Project").replace(/[^a-zA-Z0-9_-]+/g, "_");
+            downloadJsonFile(`JSA_${safeName}.json`, target);
+            showToast("File proyek .json diunduh");
+          } else if (action === "delete") {
+            projects = projects.filter(p => p.id !== id);
+            if (activeProjectId === id && projects.length > 0) {
+              activeProjectId = projects[0].id;
+              state = deepClone(projects[0].data);
+              syncStaticInputsFromState();
+              renderPhasesEditor();
+              renderSignaturesEditor();
+              renderPreview();
+            }
+            persistProjects();
+            renderProjectsList();
+            showToast("Proyek dihapus dari daftar");
+          }
+        });
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    document.getElementById("btn-open-projects").addEventListener("click", openProjectsModal);
+    document.getElementById("btn-open-projects-bar").addEventListener("click", openProjectsModal);
+    document.getElementById("projects-modal-close").addEventListener("click", closeProjectsModal);
+    document.getElementById("projects-modal-done").addEventListener("click", closeProjectsModal);
+    document.getElementById("btn-new-from-modal").addEventListener("click", openNewJsaModal);
+    projectsSearchInp.addEventListener("input", renderProjectsList);
+
+    document.getElementById("btn-new-project").addEventListener("click", openNewJsaModal);
+    document.getElementById("new-jsa-close").addEventListener("click", closeNewJsaModal);
+    document.getElementById("btn-create-empty-jsa").addEventListener("click", () => createNewProject(false));
+    document.getElementById("btn-create-template-jsa").addEventListener("click", () => createNewProject(true));
+
+    document.getElementById("btn-save-project").addEventListener("click", () => {
+      syncActiveProjectToStore(false);
+      showToast(`Tersimpan: ${state.namaPekerjaan || "JSA Tanpa Judul"}`);
+    });
+
+    document.getElementById("btn-export-all-json").addEventListener("click", () => {
+      syncActiveProjectToStore(true);
+      downloadJsonFile(`Backup_Semua_JSA_${new Date().toISOString().slice(0, 10)}.json`, projects);
+      showToast("Semua proyek JSA berhasil di-backup (.json)");
+    });
+
+    document.getElementById("inp-import-json").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) {
+            let added = 0;
+            parsed.forEach(item => {
+              if (item && item.data && Array.isArray(item.data.phases)) {
+                const newId = "jsa_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+                projects.unshift({ id: newId, updatedAt: item.updatedAt || new Date().toISOString(), data: item.data });
+                added++;
+              }
+            });
+            persistProjects();
+            renderProjectsList();
+            showToast(`${added} proyek JSA berhasil dimuat`);
+          } else if (parsed && parsed.data && Array.isArray(parsed.data.phases)) {
+            const newId = "jsa_" + Date.now();
+            projects.unshift({ id: newId, updatedAt: new Date().toISOString(), data: parsed.data });
+            persistProjects();
+            switchToProject(newId);
+          } else if (parsed && Array.isArray(parsed.phases)) {
+            const newId = "jsa_" + Date.now();
+            projects.unshift({ id: newId, updatedAt: new Date().toISOString(), data: parsed });
+            persistProjects();
+            switchToProject(newId);
+          } else {
+            showToast("Format file .json tidak dikenali");
+          }
+        } catch (err) {
+          showToast("Gagal membaca file .json");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // Initialize App
+    function initApp() {
+      try {
+        if (!state || !Array.isArray(state.phases)) {
+          state = deepClone(SAMPLE_DATA);
+        }
+        if (!Array.isArray(state.signatures)) {
+          state.signatures = deepClone(SAMPLE_DATA.signatures);
+        }
+        ensureStateDefaults(state);
+        bindLogoControlsOnce();
+        bindLayoutControlsOnce();
+        updateProjectHeaderUI();
+        syncLogoControls();
+        syncStaticInputsFromState();
+        renderPhasesEditor();
+        renderSignaturesEditor();
+        renderPreview();
+      } catch (e) {
+        console.error("Init error:", e);
+        state = deepClone(SAMPLE_DATA);
+        syncStaticInputsFromState();
+        renderPhasesEditor();
+        renderSignaturesEditor();
+        renderPreview();
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+    initApp();
+  </script>
+</body>
+</html>
